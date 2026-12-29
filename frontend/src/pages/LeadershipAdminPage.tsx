@@ -2,12 +2,20 @@ import { FormEvent, useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import type { MealRole, MealUser } from '../types';
 
+const ROLE_LABELS: Record<MealRole, string> = {
+  MEMBRO_MEAL: 'Membro da MEAL',
+  TESOUREIRO: 'Tesoureiro',
+  PRESBITERIO: 'Presbitério',
+  SECRETARIA: 'Secretaria',
+};
+
 export default function LeadershipAdminPage() {
   const [users, setUsers] = useState<MealUser[]>([]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<MealRole>('MEMBRO_MEAL');
   const [inviteUrl, setInviteUrl] = useState('');
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
   async function load() {
@@ -28,6 +36,7 @@ export default function LeadershipAdminPage() {
     e.preventDefault();
     setError('');
     setInviteUrl('');
+    setCopied(false);
     try {
       const res = await apiRequest<{ invite_url: string }>('/api/users/invite', {
         method: 'POST',
@@ -55,57 +64,128 @@ export default function LeadershipAdminPage() {
     }
   }
 
+  async function copyInvite() {
+    if (!inviteUrl) return;
+    await navigator.clipboard.writeText(inviteUrl);
+    setCopied(true);
+  }
+
   return (
     <div className="space-y-5">
-      <h2 className="text-xl font-semibold">Gestão da Liderança (Biênio)</h2>
+      <div>
+        <h2 className="font-display text-2xl md:text-3xl font-bold text-primary leading-tight">
+          Gestão da Liderança
+        </h2>
+        <p className="text-[13px] text-neutral-dark mt-0.5">
+          Convites e vigência de mandatos do biênio da Mesa Administrativa.
+        </p>
+      </div>
 
-      {error && <div className="bg-red-50 border border-red-200 text-red-800 rounded p-3 text-sm">{error}</div>}
-      {inviteUrl && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded p-3 text-xs break-all">
-          Link de convite gerado (válido por 72 h): <strong>{inviteUrl}</strong>
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-sm">
+          {error}
         </div>
       )}
 
-      <form onSubmit={invite} className="bg-white border border-stone-200 rounded-lg p-4 grid gap-2 md:grid-cols-4">
-        <input
-          type="text"
-          required
-          placeholder="Nome completo"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="border border-stone-300 rounded px-3 py-2 text-sm"
-        />
-        <input
-          type="email"
-          required
-          placeholder="E-mail"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="border border-stone-300 rounded px-3 py-2 text-sm"
-        />
-        <select
-          value={role}
-          onChange={(e) => setRole(e.target.value as MealRole)}
-          className="border border-stone-300 rounded px-3 py-2 text-sm"
-        >
-          <option value="MEMBRO_MEAL">Membro da MEAL</option>
-          <option value="TESOUREIRO">Tesoureiro</option>
-          <option value="PRESBITERIO">Presbitério</option>
-          <option value="SECRETARIA">Secretaria</option>
-        </select>
-        <button className="bg-stone-900 text-white rounded px-4 py-2 text-sm cursor-pointer">Convidar</button>
+      {inviteUrl && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl p-4 space-y-2.5">
+          <div className="text-[13px] font-medium">
+            Link de convite gerado (válido por 72 h):
+          </div>
+          <div className="text-[13px] break-all bg-white/80 rounded-lg p-2.5 tabular-nums">
+            {inviteUrl}
+          </div>
+          <button
+            type="button"
+            onClick={copyInvite}
+            className="min-h-[40px] px-4 rounded-lg bg-emerald-800 text-white text-[13px] font-medium cursor-pointer"
+          >
+            {copied ? 'Link copiado' : 'Copiar link de convite'}
+          </button>
+        </div>
+      )}
+
+      <form
+        onSubmit={invite}
+        className="bg-white border border-outline-variant rounded-xl p-4 grid gap-3 md:grid-cols-4 ambient-shadow"
+      >
+        <div>
+          <label htmlFor="lead-name" className="block text-xs font-medium text-primary mb-1">
+            Nome completo
+          </label>
+          <input
+            id="lead-name"
+            type="text"
+            required
+            placeholder="Nome do irmão/irmã"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40"
+          />
+        </div>
+        <div>
+          <label htmlFor="lead-email" className="block text-xs font-medium text-primary mb-1">
+            E-mail
+          </label>
+          <input
+            id="lead-email"
+            type="email"
+            required
+            placeholder="nome@exemplo.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40"
+          />
+        </div>
+        <div>
+          <label htmlFor="lead-role" className="block text-xs font-medium text-primary mb-1">
+            Perfil
+          </label>
+          <select
+            id="lead-role"
+            value={role}
+            onChange={(e) => setRole(e.target.value as MealRole)}
+            className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40"
+          >
+            <option value="MEMBRO_MEAL">Membro da MEAL</option>
+            <option value="TESOUREIRO">Tesoureiro</option>
+            <option value="PRESBITERIO">Presbitério</option>
+            <option value="SECRETARIA">Secretaria</option>
+          </select>
+        </div>
+        <div className="flex items-end">
+          <button className="w-full min-h-[44px] bg-primary text-white rounded-lg px-4 py-2 text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer">
+            Convidar
+          </button>
+        </div>
       </form>
 
-      <div className="bg-white border border-stone-200 rounded-lg divide-y divide-stone-100">
+      <div className="bg-white border border-outline-variant rounded-xl divide-y divide-surface-container-high overflow-hidden ambient-shadow">
         {users.map((u) => (
-          <div key={u.id} className="p-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="text-sm font-medium">{u.name}</div>
-              <div className="text-xs text-stone-500">
-                {u.email} · {u.role} · Mandato até {u.mandate_end || 'não definido'}
+          <div
+            key={u.id}
+            className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <span className="text-sm font-semibold text-primary">{u.name}</span>
+                <span
+                  className={`text-[13px] font-medium ${
+                    u.active ? 'text-emerald-800' : 'text-neutral-dark'
+                  }`}
+                >
+                  {u.active ? 'Ativo' : 'Inativo'}
+                </span>
+              </div>
+              <div className="text-[13px] text-neutral-dark mt-1 break-all tabular-nums">
+                {u.email}, {ROLE_LABELS[u.role]}
+                {u.mandate_end ? `, mandato até ${u.mandate_end.split('-').reverse().join('/')}` : ''}
               </div>
             </div>
-            <button onClick={() => toggleActive(u)} className="text-xs underline cursor-pointer">
+            <button
+              onClick={() => toggleActive(u)}
+              className="self-start sm:self-center min-h-[38px] px-3 rounded-lg border border-outline-variant text-[13px] font-medium text-primary hover:bg-accent-light transition-colors cursor-pointer shrink-0"
+            >
               {u.active ? 'Desativar' : 'Reativar'}
             </button>
           </div>

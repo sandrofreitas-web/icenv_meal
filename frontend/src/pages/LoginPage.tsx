@@ -28,47 +28,76 @@ export default function LoginPage({ onSuccess }: { onSuccess: (u: MealUser) => v
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-stone-100">
-      <div className="w-full max-w-sm bg-white border border-stone-200 rounded-lg p-6 shadow-sm">
-        <h1 className="text-lg font-semibold text-stone-900">Portal da Liderança — ICENV</h1>
-        <p className="text-xs text-stone-500 mt-1 mb-5">Acesso restrito aos membros da Mesa Administrativa Local.</p>
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-surface-alt">
+      <div className="w-full max-w-sm bg-white border border-outline-variant rounded-2xl overflow-hidden ambient-shadow">
+        <div className="bg-primary px-6 py-7 text-white text-center border-b-4 border-secondary">
+          <img
+            src="/brand/icenv-logo-simplificada-horizontal-branco.png"
+            alt="Igreja Cristã Evangélica Nova Vida"
+            className="h-10 mx-auto object-contain mb-3"
+          />
+          <h1 className="font-display text-3xl font-bold tracking-tight leading-tight">
+            Portal da Liderança
+          </h1>
+          <p className="text-[13px] text-accent mt-1">
+            Mesa Administrativa Local (MEAL)
+          </p>
+        </div>
 
-        {error && (
-          <div className="mb-4 text-sm bg-red-50 border border-red-200 text-red-800 rounded p-2.5">
-            {error}
-          </div>
-        )}
+        <div className="p-6">
+          <p className="text-[13px] text-neutral-dark mb-5 text-center leading-relaxed">
+            Acesso restrito aos membros da Mesa Administrativa, Presbitério, Secretaria e Tesouraria.
+          </p>
 
-        <form onSubmit={submit} className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1">E-mail</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-stone-300 rounded px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1">Senha</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-stone-300 rounded px-3 py-2 text-sm"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full bg-stone-900 text-white rounded py-2 text-sm font-medium hover:bg-stone-800 disabled:opacity-50 cursor-pointer"
-          >
-            {busy ? 'Entrando...' : 'Entrar'}
-          </button>
-        </form>
+          {error && (
+            <div className="mb-4 text-sm bg-red-50 border border-red-200 text-red-800 rounded-lg p-3">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={submit} className="space-y-4">
+            <div>
+              <label htmlFor="login-email" className="block text-[13px] font-medium text-primary mb-1.5">
+                E-mail institucional
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2.5 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary"
+              />
+            </div>
+            <div>
+              <label htmlFor="login-password" className="block text-[13px] font-medium text-primary mb-1.5">
+                Senha
+              </label>
+              <input
+                id="login-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2.5 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full min-h-[46px] bg-primary text-white rounded-lg py-2.5 text-sm font-semibold hover:bg-primary-container active:bg-secondary disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              {busy ? 'Entrando...' : 'Entrar no portal'}
+            </button>
+          </form>
+        </div>
       </div>
+
+      <p className="mt-5 text-[13px] text-neutral-dark text-center">
+        Tradição ICEB, Santa Teresinha, São Paulo
+      </p>
     </div>
   );
 }

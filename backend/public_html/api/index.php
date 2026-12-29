@@ -15,11 +15,21 @@ use IcenvMeal\Middleware\CsrfMiddleware;
 use IcenvMeal\Middleware\SecurityHeadersMiddleware;
 use Slim\Factory\AppFactory;
 
-// Em producao na Hostinger: public_html/api/index.php -> ../../meal_backend
-$backendRoot = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'meal_backend';
-if (!is_dir($backendRoot)) {
-    // Fallback para ambiente local Docker
-    $backendRoot = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'backend';
+// Em producao na Hostinger:
+// - Subpasta (public_html/meal/api/index.php) -> ../../../meal_backend
+// - Dominio proprio (public_html/api/index.php) -> ../../meal_backend
+// - Ambiente local Docker -> ../../backend
+$backendCandidates = [
+    dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'meal_backend',
+    dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'meal_backend',
+    dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'backend',
+];
+$backendRoot = $backendCandidates[2];
+foreach ($backendCandidates as $candidate) {
+    if (is_dir($candidate)) {
+        $backendRoot = $candidate;
+        break;
+    }
 }
 
 require $backendRoot . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';

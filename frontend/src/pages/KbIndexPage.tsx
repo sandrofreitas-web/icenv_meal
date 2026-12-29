@@ -58,22 +58,26 @@ export default function KbIndexPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-semibold">Acervo Institucional</h2>
-          <p className="text-xs text-stone-500">
-            Fichas somente leitura sincronizadas de forma unidirecional a partir da base documental da liderança.
-          </p>
-        </div>
+      <div>
+        <h2 className="font-display text-2xl md:text-3xl font-bold text-primary leading-tight">
+          Acervo Institucional
+        </h2>
+        <p className="text-[13px] text-neutral-dark mt-0.5">
+          Fichas somente leitura sincronizadas de forma unidirecional a partir da base documental da liderança.
+        </p>
       </div>
 
-      {error && <div className="bg-red-50 border border-red-200 text-red-800 rounded p-3 text-sm">{error}</div>}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-sm">
+          {error}
+        </div>
+      )}
 
-      {/* Cartão informativo fixo de Tesouraria (sem expor conteúdo/DRE) */}
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Cartão informativo fixo de Tesouraria (somente link, sem expor conteúdo/DRE) */}
+      <div className="bg-primary text-white rounded-xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-secondary ambient-shadow">
         <div>
-          <div className="text-sm font-semibold text-amber-950">Tesouraria &amp; Prestação de Contas</div>
-          <div className="text-xs text-amber-900">
+          <div className="text-sm font-semibold">Tesouraria &amp; Prestação de Contas</div>
+          <div className="text-[13px] text-accent mt-0.5">
             A gestão financeira e os relatórios consolidados ficam exclusivamente no sistema dedicado da Tesouraria.
           </div>
         </div>
@@ -81,81 +85,122 @@ export default function KbIndexPage() {
           href="https://tesouraria.icenvsp.com.br"
           target="_blank"
           rel="noreferrer"
-          className="px-3 py-1.5 rounded bg-amber-900 text-white text-xs font-medium"
+          className="min-h-[42px] inline-flex items-center justify-center px-4 rounded-lg bg-secondary hover:bg-secondary-container text-white text-[13px] font-semibold transition-colors shrink-0"
         >
           Acessar tesouraria.icenvsp.com.br
         </a>
       </div>
 
-      {/* Lista / Leitura das Fichas */}
+      {/* Lista / Leitura das Fichas (master-detail no mobile, split no desktop) */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-1 space-y-2">
-          {articles.map((a) => (
-            <button
-              key={a.slug}
-              onClick={() => openArticle(a.slug)}
-              className={`w-full text-left p-3 rounded-lg border cursor-pointer transition ${
-                selected?.slug === a.slug
-                  ? 'bg-stone-900 text-white border-stone-900'
-                  : 'bg-white text-stone-900 border-stone-200 hover:bg-stone-50'
-              }`}
-            >
-              <div className="text-sm font-medium">{a.title}</div>
-              <div className={`text-[11px] mt-1 ${selected?.slug === a.slug ? 'text-stone-300' : 'text-stone-500'}`}>
-                {a.category}
-                {a.access_scope === 'PRESBITERIO_ONLY' ? ' · Restrita (Secretaria/Presbitério)' : ''}
-              </div>
-            </button>
-          ))}
+        <div className={`md:col-span-1 space-y-2 ${selected ? 'hidden md:block' : 'block'}`}>
+          {articles.map((a) => {
+            const isSelected = selected?.slug === a.slug;
+            return (
+              <button
+                key={a.slug}
+                onClick={() => openArticle(a.slug)}
+                className={`w-full text-left p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                  isSelected
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white text-primary border-outline-variant hover:bg-surface-container-low'
+                }`}
+              >
+                <div className="text-sm font-semibold leading-snug">{a.title}</div>
+                <div className={`text-[13px] mt-1 ${isSelected ? 'text-accent' : 'text-neutral-dark'}`}>
+                  {a.category}
+                  {a.access_scope === 'PRESBITERIO_ONLY' ? ' (Restrita)' : ''}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="md:col-span-2 bg-white border border-stone-200 rounded-lg p-5">
+        <div
+          className={`md:col-span-2 bg-white border border-outline-variant rounded-xl p-4 md:p-6 ambient-shadow ${
+            selected ? 'block' : 'hidden md:block'
+          }`}
+        >
           {selected ? (
             <div className="space-y-3">
-              <div className="border-b border-stone-200 pb-2">
-                <h3 className="text-base font-semibold">{selected.title}</h3>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="md:hidden inline-flex items-center gap-1 min-h-[38px] text-[13px] font-semibold text-secondary"
+              >
+                Voltar às fichas
+              </button>
+              <div className="border-b border-surface-container-high pb-3">
+                <h3 className="font-display text-xl md:text-2xl font-bold text-primary leading-snug">
+                  {selected.title}
+                </h3>
                 {selected.notice && (
-                  <div className="mt-2 text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded p-2">
+                  <div className="mt-2.5 text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5">
                     {selected.notice}
                   </div>
                 )}
               </div>
-              <div className="text-sm leading-relaxed text-stone-800 space-y-3">
+              <div className="text-sm leading-relaxed text-on-surface space-y-3">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
-                    h1: ({ children }) => <h1 className="text-lg font-bold text-stone-900 mt-4 mb-2">{children}</h1>,
-                    h2: ({ children }) => <h2 className="text-base font-semibold text-stone-900 border-b border-stone-200 pb-1 mt-5 mb-2">{children}</h2>,
-                    h3: ({ children }) => <h3 className="text-sm font-semibold text-stone-900 mt-4 mb-1">{children}</h3>,
-                    p: ({ children }) => <p className="leading-relaxed my-2">{children}</p>,
-                    ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 my-2">{children}</ul>,
-                    ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 my-2">{children}</ol>,
+                    h1: ({ children }) => (
+                      <h1 className="font-display text-xl font-bold text-primary mt-5 mb-2">
+                        {children}
+                      </h1>
+                    ),
+                    h2: ({ children }) => (
+                      <h2 className="text-base font-semibold text-primary border-b border-surface-container-high pb-1 mt-5 mb-2">
+                        {children}
+                      </h2>
+                    ),
+                    h3: ({ children }) => (
+                      <h3 className="text-sm font-semibold text-primary mt-4 mb-1">{children}</h3>
+                    ),
+                    p: ({ children }) => <p className="leading-relaxed my-2 text-neutral-dark">{children}</p>,
+                    ul: ({ children }) => <ul className="list-disc pl-5 space-y-1 my-2 text-neutral-dark">{children}</ul>,
+                    ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1 my-2 text-neutral-dark">{children}</ol>,
                     li: ({ children }) => <li className="leading-relaxed">{children}</li>,
                     blockquote: ({ children }) => (
-                      <blockquote className="border-l-4 border-stone-300 bg-stone-50 px-3 py-2 text-xs text-stone-700 rounded-r my-3">
+                      <blockquote className="border-l-4 border-secondary bg-surface-container-low px-3.5 py-2.5 text-xs text-primary rounded-r-lg my-3">
                         {children}
                       </blockquote>
                     ),
-                    hr: () => <hr className="my-4 border-stone-200" />,
+                    hr: () => <hr className="my-4 border-surface-container-high" />,
                     code: ({ children }) => (
-                      <code className="bg-stone-100 border border-stone-200 text-stone-900 px-1 py-0.5 rounded text-xs font-mono">
+                      <code className="bg-surface-container text-primary px-1.5 py-0.5 rounded text-[13px] tabular-nums">
                         {children}
                       </code>
                     ),
                     a: ({ href, children }) => (
-                      <a href={href} target="_blank" rel="noreferrer" className="text-stone-900 underline decoration-stone-400 hover:decoration-stone-900">
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-secondary underline decoration-accent hover:text-primary"
+                      >
                         {children}
                       </a>
                     ),
                     table: ({ children }) => (
-                      <div className="overflow-x-auto my-3 border border-stone-200 rounded-lg">
-                        <table className="w-full text-sm text-left border-collapse">{children}</table>
+                      <div className="overflow-x-auto my-3 border border-outline-variant rounded-xl">
+                        <table className="w-full min-w-[480px] text-sm text-left border-collapse">
+                          {children}
+                        </table>
                       </div>
                     ),
-                    thead: ({ children }) => <thead className="bg-stone-100 text-xs text-stone-700 uppercase tracking-wide">{children}</thead>,
-                    tbody: ({ children }) => <tbody className="divide-y divide-stone-100">{children}</tbody>,
-                    th: ({ children }) => <th className="px-3 py-2 font-semibold border-b border-stone-200">{children}</th>,
-                    td: ({ children }) => <td className="px-3 py-2 align-top">{children}</td>,
+                    thead: ({ children }) => (
+                      <thead className="bg-surface-container text-xs text-primary font-semibold">
+                        {children}
+                      </thead>
+                    ),
+                    tbody: ({ children }) => <tbody className="divide-y divide-surface-container-high">{children}</tbody>,
+                    th: ({ children }) => (
+                      <th className="px-3 py-2.5 font-semibold border-b border-outline-variant">
+                        {children}
+                      </th>
+                    ),
+                    td: ({ children }) => <td className="px-3 py-2.5 align-top text-neutral-dark">{children}</td>,
                   }}
                 >
                   {selected.body_markdown}
@@ -163,33 +208,58 @@ export default function KbIndexPage() {
               </div>
             </div>
           ) : (
-            <div className="text-sm text-stone-500 py-10 text-center">
+            <div className="text-sm text-neutral-dark py-12 text-center">
               Selecione uma ficha à esquerda para leitura.
             </div>
           )}
         </div>
       </div>
 
-      {/* Cartão de Contatos & Utilidades (sem senhas e sem CPFs) */}
-      <div className="space-y-2">
-        <h3 className="text-base font-semibold">Contatos &amp; Utilidades (sem senhas)</h3>
-        <div className="bg-white border border-stone-200 rounded-lg overflow-x-auto">
+      {/* Contatos & Utilidades (cards no mobile, tabela no desktop; sem senhas e sem CPFs) */}
+      <div className="space-y-3">
+        <h3 className="font-display text-xl font-bold text-primary">
+          Contatos &amp; Utilidades (sem senhas)
+        </h3>
+
+        {/* Mobile: cards empilhados */}
+        <div className="md:hidden space-y-2.5">
+          {contacts.map((c) => (
+            <div
+              key={c.id}
+              className="bg-white border border-outline-variant rounded-xl p-4 space-y-1.5 ambient-shadow"
+            >
+              <div className="text-sm font-semibold text-primary">{c.provider}</div>
+              <div className="text-xs text-neutral-dark">{c.scope}</div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[13px]">
+                {c.reference_code && (
+                  <span className="tabular-nums text-primary font-medium">
+                    {c.reference_code}
+                  </span>
+                )}
+                {c.channel && <span className="text-secondary font-medium">{c.channel}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop: tabela completa */}
+        <div className="hidden md:block bg-white border border-outline-variant rounded-xl overflow-x-auto ambient-shadow">
           <table className="w-full text-sm text-left">
-            <thead className="bg-stone-50 text-xs text-stone-600 border-b border-stone-200">
+            <thead className="bg-surface-container text-xs text-primary border-b border-outline-variant">
               <tr>
-                <th className="p-3">Fornecedor</th>
-                <th className="p-3">Escopo</th>
-                <th className="p-3">Referência</th>
-                <th className="p-3">Canal</th>
+                <th className="p-3.5 font-semibold">Fornecedor</th>
+                <th className="p-3.5 font-semibold">Escopo</th>
+                <th className="p-3.5 font-semibold">Referência</th>
+                <th className="p-3.5 font-semibold">Canal</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-surface-container-high">
               {contacts.map((c) => (
-                <tr key={c.id}>
-                  <td className="p-3 font-medium">{c.provider}</td>
-                  <td className="p-3 text-stone-700">{c.scope}</td>
-                  <td className="p-3 text-xs text-stone-600">{c.reference_code || '—'}</td>
-                  <td className="p-3 text-xs text-stone-600">{c.channel || '—'}</td>
+                <tr key={c.id} className="hover:bg-surface-container-low/60 transition-colors">
+                  <td className="p-3.5 font-semibold text-primary">{c.provider}</td>
+                  <td className="p-3.5 text-neutral-dark">{c.scope}</td>
+                  <td className="p-3.5 tabular-nums text-[13px] text-primary">{c.reference_code || '—'}</td>
+                  <td className="p-3.5 text-[13px] text-secondary font-medium">{c.channel || '—'}</td>
                 </tr>
               ))}
             </tbody>

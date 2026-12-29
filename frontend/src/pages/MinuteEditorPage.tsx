@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import type { MealMinuteDetail, MealUser } from '../types';
 import { formatMinuteForWhatsApp } from '../utils/whatsappFormatter';
@@ -127,100 +127,187 @@ export default function MinuteEditorPage({ user }: { user: MealUser }) {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-semibold">{isNew ? 'Nova Ata' : title || 'Ata'}</h2>
-      {error && <div className="bg-red-50 border border-red-200 text-red-800 rounded p-3 text-sm">{error}</div>}
-      {feedback && <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded p-3 text-sm">{feedback}</div>}
+      <div>
+        <Link
+          to="/atas"
+          className="inline-flex items-center gap-1 text-[13px] font-medium text-secondary hover:text-primary mb-2"
+        >
+          Voltar para atas
+        </Link>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl md:text-3xl font-bold text-primary leading-tight">
+            {isNew ? 'Nova Ata' : title || 'Ata'}
+          </h2>
+          {minute && (
+            <span
+              className={`text-[13px] font-semibold tabular-nums ${
+                minute.status === 'REGISTRADA_4RTD'
+                  ? 'text-emerald-800'
+                  : minute.status === 'APROVADA_TRAVADA'
+                  ? 'text-amber-800'
+                  : 'text-secondary'
+              }`}
+            >
+              {minute.status === 'REGISTRADA_4RTD'
+                ? `4º RTD ${minute.rtd_protocol || ''}`
+                : minute.status === 'APROVADA_TRAVADA'
+                ? 'Aprovada e travada'
+                : 'Rascunho'}
+            </span>
+          )}
+        </div>
+      </div>
 
-      <form onSubmit={save} className="bg-white border border-stone-200 rounded-lg p-4 space-y-3">
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3 text-sm">
+          {error}
+        </div>
+      )}
+      {feedback && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-3 text-sm">
+          {feedback}
+        </div>
+      )}
+
+      <form
+        onSubmit={save}
+        className="bg-white border border-outline-variant rounded-xl p-4 md:p-5 space-y-4 ambient-shadow"
+      >
         <div className="grid gap-3 md:grid-cols-3">
-          <input
-            type="text"
-            required
-            disabled={locked || !canWrite}
-            placeholder="Título da ata"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="md:col-span-2 border border-stone-300 rounded px-3 py-2 text-sm disabled:bg-stone-100"
-          />
-          <input
-            type="date"
-            required
-            disabled={locked || !canWrite}
-            value={meetingDate}
-            onChange={(e) => setMeetingDate(e.target.value)}
-            className="border border-stone-300 rounded px-3 py-2 text-sm disabled:bg-stone-100"
-          />
+          <div className="md:col-span-2">
+            <label htmlFor="min-title" className="block text-xs font-medium text-primary mb-1">
+              Título da ata
+            </label>
+            <input
+              id="min-title"
+              type="text"
+              required
+              disabled={locked || !canWrite}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40 disabled:bg-surface-alt disabled:text-neutral-dark"
+            />
+          </div>
+          <div>
+            <label htmlFor="min-date" className="block text-xs font-medium text-primary mb-1">
+              Data da reunião
+            </label>
+            <input
+              id="min-date"
+              type="date"
+              required
+              disabled={locked || !canWrite}
+              value={meetingDate}
+              onChange={(e) => setMeetingDate(e.target.value)}
+              className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40 disabled:bg-surface-alt disabled:text-neutral-dark"
+            />
+          </div>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <select
-            disabled={!isNew}
-            value={meetingType}
-            onChange={(e) => setMeetingType(e.target.value as MealMinuteDetail['meeting_type'])}
-            className="border border-stone-300 rounded px-3 py-2 text-sm disabled:bg-stone-100"
-          >
-            <option value="MEAL_ORDINARIA">Reunião Ordinária da MEAL</option>
-            <option value="MEAL_EXTRAORDINARIA">Reunião Extraordinária da MEAL</option>
-            <option value="ASSEMBLEIA_GERAL">Assembleia Geral (4º RTD)</option>
-          </select>
-          <select
-            disabled={!isNew}
-            value={accessScope}
-            onChange={(e) => setAccessScope(e.target.value as MealMinuteDetail['access_scope'])}
-            className="border border-stone-300 rounded px-3 py-2 text-sm disabled:bg-stone-100"
-          >
-            <option value="MEAL_ALL">Visível a toda a MEAL</option>
-            <option value="PRESBITERIO_ONLY">Restrita ao Presbitério</option>
-          </select>
+          <div>
+            <label htmlFor="min-type" className="block text-xs font-medium text-primary mb-1">
+              Tipo de reunião
+            </label>
+            <select
+              id="min-type"
+              disabled={!isNew}
+              value={meetingType}
+              onChange={(e) => setMeetingType(e.target.value as MealMinuteDetail['meeting_type'])}
+              className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface disabled:bg-surface-alt disabled:text-neutral-dark"
+            >
+              <option value="MEAL_ORDINARIA">Reunião Ordinária da MEAL</option>
+              <option value="MEAL_EXTRAORDINARIA">Reunião Extraordinária da MEAL</option>
+              <option value="ASSEMBLEIA_GERAL">Assembleia Geral (4º RTD)</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="min-scope" className="block text-xs font-medium text-primary mb-1">
+              Visibilidade
+            </label>
+            <select
+              id="min-scope"
+              disabled={!isNew}
+              value={accessScope}
+              onChange={(e) => setAccessScope(e.target.value as MealMinuteDetail['access_scope'])}
+              className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface disabled:bg-surface-alt disabled:text-neutral-dark"
+            >
+              <option value="MEAL_ALL">Visível a toda a MEAL</option>
+              <option value="PRESBITERIO_ONLY">Restrita ao Presbitério</option>
+            </select>
+          </div>
         </div>
 
-        <input
-          type="text"
-          disabled={locked || !canWrite}
-          placeholder="Presentes (separados por vírgula)"
-          value={attendeesText}
-          onChange={(e) => setAttendeesText(e.target.value)}
-          className="w-full border border-stone-300 rounded px-3 py-2 text-sm disabled:bg-stone-100"
-        />
+        <div>
+          <label htmlFor="min-attendees" className="block text-xs font-medium text-primary mb-1">
+            Presentes (separados por vírgula)
+          </label>
+          <input
+            id="min-attendees"
+            type="text"
+            disabled={locked || !canWrite}
+            placeholder="Nome 1, Nome 2, Nome 3..."
+            value={attendeesText}
+            onChange={(e) => setAttendeesText(e.target.value)}
+            className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40 disabled:bg-surface-alt disabled:text-neutral-dark"
+          />
+        </div>
 
-        <textarea
-          rows={10}
-          required
-          disabled={locked || !canWrite}
-          placeholder="Registro da reunião em texto puro..."
-          value={bodyMarkdown}
-          onChange={(e) => setBodyMarkdown(e.target.value)}
-          className="w-full border border-stone-300 rounded px-3 py-2 text-sm disabled:bg-stone-100 font-mono"
-        />
+        <div>
+          <label htmlFor="min-body" className="block text-xs font-medium text-primary mb-1">
+            Texto da ata
+          </label>
+          <textarea
+            id="min-body"
+            rows={10}
+            required
+            disabled={locked || !canWrite}
+            placeholder="Registro da reunião em texto puro..."
+            value={bodyMarkdown}
+            onChange={(e) => setBodyMarkdown(e.target.value)}
+            className="w-full border border-outline-variant rounded-lg px-3 py-2.5 bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40 disabled:bg-surface-alt disabled:text-neutral-dark text-sm leading-relaxed"
+          />
+        </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 pt-1">
           {!locked && canWrite && (
-            <button type="submit" className="bg-stone-900 text-white rounded px-4 py-2 text-sm cursor-pointer">
+            <button
+              type="submit"
+              className="min-h-[44px] bg-primary text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-primary-container transition-colors cursor-pointer"
+            >
               Salvar rascunho
             </button>
           )}
           {!isNew && !locked && canWrite && (
-            <button type="button" onClick={approve} className="bg-amber-700 text-white rounded px-4 py-2 text-sm cursor-pointer">
+            <button
+              type="button"
+              onClick={approve}
+              className="min-h-[44px] bg-amber-700 text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-amber-800 transition-colors cursor-pointer"
+            >
               Aprovar e travar
             </button>
           )}
           {!isNew && minute && (
             <>
-              <button type="button" onClick={copyWhatsApp} className="border border-stone-300 rounded px-4 py-2 text-sm cursor-pointer">
+              <button
+                type="button"
+                onClick={copyWhatsApp}
+                className="min-h-[44px] border border-outline-variant bg-surface hover:bg-accent-light text-primary rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer"
+              >
                 Copiar resumo para WhatsApp
               </button>
               <a
                 href={`/api/minutes/${minute.id}/export`}
                 target="_blank"
                 rel="noreferrer"
-                className="border border-stone-300 rounded px-4 py-2 text-sm"
+                className="min-h-[44px] inline-flex items-center justify-center border border-outline-variant bg-surface hover:bg-accent-light text-primary rounded-lg px-4 py-2 text-sm font-medium transition-colors"
               >
                 Exportar para impressão / PDF
               </a>
               {minute.rtd_document_id && (
                 <a
                   href={`/api/documents/${minute.rtd_document_id}/download`}
-                  className="border border-emerald-300 bg-emerald-50 text-emerald-900 rounded px-4 py-2 text-sm"
+                  className="min-h-[44px] inline-flex items-center justify-center border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-lg px-4 py-2 text-sm font-medium transition-colors"
                 >
                   Baixar PDF 4º RTD
                 </a>
@@ -231,24 +318,36 @@ export default function MinuteEditorPage({ user }: { user: MealUser }) {
       </form>
 
       {minute && minute.status === 'APROVADA_TRAVADA' && user.role === 'SECRETARIA' && (
-        <form onSubmit={uploadRtd} className="bg-white border border-stone-200 rounded-lg p-4 space-y-3">
-          <h3 className="text-sm font-semibold">Anexar registro do 4º RTD</h3>
-          <input
-            type="text"
-            required
-            placeholder="Número do protocolo"
-            value={rtdProtocol}
-            onChange={(e) => setRtdProtocol(e.target.value)}
-            className="w-full border border-stone-300 rounded px-3 py-2 text-sm"
-          />
+        <form
+          onSubmit={uploadRtd}
+          className="bg-white border border-outline-variant rounded-xl p-4 md:p-5 space-y-3 ambient-shadow"
+        >
+          <h3 className="text-sm font-semibold text-primary">Anexar registro do 4º RTD</h3>
+          <div>
+            <label htmlFor="rtd-protocol" className="block text-xs font-medium text-primary mb-1">
+              Número do protocolo
+            </label>
+            <input
+              id="rtd-protocol"
+              type="text"
+              required
+              placeholder="Ex.: 2026-000123"
+              value={rtdProtocol}
+              onChange={(e) => setRtdProtocol(e.target.value)}
+              className="w-full min-h-[44px] border border-outline-variant rounded-lg px-3 py-2 tabular-nums bg-surface focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary/40"
+            />
+          </div>
           <input
             type="file"
             accept="application/pdf"
             required
             onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)}
-            className="text-sm"
+            className="block w-full text-sm text-neutral-dark file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-accent-light file:text-primary file:font-medium file:cursor-pointer"
           />
-          <button type="submit" className="bg-emerald-800 text-white rounded px-4 py-2 text-sm cursor-pointer">
+          <button
+            type="submit"
+            className="min-h-[44px] w-full sm:w-auto bg-secondary text-white rounded-lg px-5 py-2 text-sm font-semibold hover:bg-primary transition-colors cursor-pointer"
+          >
             Registrar PDF
           </button>
         </form>
