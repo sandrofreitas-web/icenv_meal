@@ -1,0 +1,12 @@
+Options -Indexes
+RewriteEngine On
+
+# Encaminha todas as requisicoes /api/* para o front controller Slim 4
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
+
+# Bloquear acesso a dotfiles
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

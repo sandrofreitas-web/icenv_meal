@@ -1,0 +1,60 @@
+# Ambiente de desenvolvimento local do ICENV MEAL (MariaDB 10.5 + PHP 8.3 + Node 22)
+services:
+  db:
+    image: mariadb:10.5
+    container_name: icenv_meal_db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DEV_DB_ROOT_PASS:-rootdev}
+      MARIADB_DATABASE: u928694573_icenv_meal
+      MARIADB_USER: meal_dev
+      MARIADB_PASSWORD: ${DEV_DB_PASS:-mealdev}
+    ports:
+      - "3310:3306"
+    volumes:
+      - meal_db_data:/var/lib/mysql
+      - ./backend/sql:/docker-entrypoint-initdb.d:ro
+
+  api:
+    image: php:8.3-apache
+    container_name: icenv_meal_api
+    ports:
+      - "8085:80"
+    environment:
+      APP_ENV: development
+      APP_ORIGIN: http://localhost:5173
+      PUBLIC_SITE_ORIGIN: http://localhost:3000
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: u928694573_icenv_meal
+      DB_USER: meal_dev
+      DB_PASS: ${DEV_DB_PASS:-mealdev}
+      PRIVATE_STORAGE_PATH: /var/meal_private_storage
+      MAX_UPLOAD_BYTES: "10485760"
+    volumes:
+      - ./backend:/var/www/backend
+      - ./backend/public_html/api:/var/www/html/api
+      - meal_private_data:/var/meal_private_storage
+    depends_on:
+      - db
+    command: >
+      bash -c "a2enmod rewrite &&
+      docker-php-ext-install pdo_mysql &&
+      ln -sfn /var/www/backend /var/www/meal_backend &&
+      mkdir -p /var/meal_private_storage &&
+      chown -R www-data:www-data /var/meal_private_storage &&
+      apache2-foreground"
+
+  web:
+    image: node:22-alpine
+    container_name: icenv_meal_web
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
+volumes:
+  meal_db_data:
+  meal_private_data:
