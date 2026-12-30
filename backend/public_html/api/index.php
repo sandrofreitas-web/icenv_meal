@@ -9,6 +9,7 @@ use IcenvMeal\Controllers\EventsController;
 use IcenvMeal\Controllers\KbController;
 use IcenvMeal\Controllers\MinutesController;
 use IcenvMeal\Controllers\PublicController;
+use IcenvMeal\Controllers\SiteCmsController;
 use IcenvMeal\Controllers\UsersController;
 use IcenvMeal\Middleware\CorsMiddleware;
 use IcenvMeal\Middleware\CsrfMiddleware;
@@ -48,10 +49,18 @@ $app->add(new SecurityHeadersMiddleware());
 $displayErrors = ($_ENV['APP_ENV'] ?? 'production') !== 'production';
 $app->addErrorMiddleware($displayErrors, true, true);
 
-// Rotas publicas
+// Rotas publicas (consumidas pelo portal icenvsp.com.br)
 $app->get('/api/health', [PublicController::class, 'health']);
 $app->get('/api/public/events', [PublicController::class, 'publicEvents']);
 $app->options('/api/public/events', static fn($req, $res) => $res->withStatus(204));
+$app->get('/api/public/sermons', [PublicController::class, 'publicSermons']);
+$app->options('/api/public/sermons', static fn($req, $res) => $res->withStatus(204));
+$app->get('/api/public/schedules', [PublicController::class, 'publicSchedules']);
+$app->options('/api/public/schedules', static fn($req, $res) => $res->withStatus(204));
+$app->get('/api/public/carousel', [PublicController::class, 'publicCarousel']);
+$app->options('/api/public/carousel', static fn($req, $res) => $res->withStatus(204));
+$app->post('/api/public/messages', [PublicController::class, 'submitMessage']);
+$app->options('/api/public/messages', static fn($req, $res) => $res->withStatus(204));
 
 // Autenticacao
 $app->get('/api/auth/csrf', [AuthController::class, 'csrf']);
@@ -94,5 +103,27 @@ $app->get('/api/documents/{id:[0-9]+}/download', [DocumentsController::class, 'd
 $app->get('/api/kb/articles', [KbController::class, 'listArticles']);
 $app->get('/api/kb/articles/{slug:[a-z0-9-]+}', [KbController::class, 'getArticle']);
 $app->get('/api/kb/contacts', [KbController::class, 'listContacts']);
+
+// Gestao do Site Publico (SECRETARIA e PRESBITERIO)
+$app->get('/api/site/sermons', [SiteCmsController::class, 'listSermons']);
+$app->post('/api/site/sermons', [SiteCmsController::class, 'saveSermon']);
+$app->put('/api/site/sermons/{id:[0-9]+}', [SiteCmsController::class, 'saveSermon']);
+$app->delete('/api/site/sermons/{id:[0-9]+}', [SiteCmsController::class, 'deleteSermon']);
+
+$app->get('/api/site/schedules', [SiteCmsController::class, 'listSchedules']);
+$app->post('/api/site/schedules', [SiteCmsController::class, 'saveSchedule']);
+$app->put('/api/site/schedules/{id:[0-9]+}', [SiteCmsController::class, 'saveSchedule']);
+$app->delete('/api/site/schedules/{id:[0-9]+}', [SiteCmsController::class, 'deleteSchedule']);
+
+$app->get('/api/site/carousel', [SiteCmsController::class, 'listCarousel']);
+$app->post('/api/site/carousel', [SiteCmsController::class, 'saveCarousel']);
+$app->put('/api/site/carousel/{id:[0-9]+}', [SiteCmsController::class, 'saveCarousel']);
+$app->delete('/api/site/carousel/{id:[0-9]+}', [SiteCmsController::class, 'deleteCarousel']);
+
+$app->get('/api/site/messages', [SiteCmsController::class, 'listMessages']);
+$app->patch('/api/site/messages/{id:[0-9]+}', [SiteCmsController::class, 'updateMessage']);
+$app->delete('/api/site/messages/{id:[0-9]+}', [SiteCmsController::class, 'deleteMessage']);
+
+$app->post('/api/site/media', [SiteCmsController::class, 'uploadMedia']);
 
 $app->run();

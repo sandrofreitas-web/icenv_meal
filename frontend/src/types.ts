@@ -17,9 +17,71 @@ export interface MealEvent {
   starts_at: string;
   ends_at: string;
   location_label: string | null;
+  image_url?: string | null;
+  category?: 'proximos' | 'conferencias' | 'ministerios';
   visibility: 'MEAL_INTERNAL' | 'PUBLIC';
   status: 'AGENDADO' | 'CANCELADO';
   created_by: number;
+}
+
+export interface SiteSermon {
+  id: number;
+  title_pt: string;
+  title_en: string | null;
+  series_pt: string;
+  series_en: string | null;
+  preacher_pt: string;
+  preacher_en: string | null;
+  sermon_date: string;
+  theme_pt: string | null;
+  theme_en: string | null;
+  duration: string | null;
+  video_url: string | null;
+  image_url: string | null;
+  verse: string | null;
+}
+
+export interface SiteSchedule {
+  id: number;
+  day_time_pt: string;
+  day_time_en: string | null;
+  title_pt: string;
+  title_en: string | null;
+  description_pt: string | null;
+  description_en: string | null;
+  sort_order: number;
+  active: number;
+}
+
+export interface SiteCarouselSlide {
+  id: number;
+  tag_pt: string;
+  tag_en: string | null;
+  title_pt: string;
+  title_en: string | null;
+  description_pt: string | null;
+  description_en: string | null;
+  button_text_pt: string;
+  button_text_en: string | null;
+  button_link: string;
+  image_url: string;
+  sort_order: number;
+  active: number;
+}
+
+export type SiteMessageSubject = 'info' | 'prayer' | 'pastoral' | 'admin' | 'ministries';
+export type SiteMessageStatus = 'unread' | 'read' | 'answered' | 'archived';
+
+export interface SiteMessage {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  subject: SiteMessageSubject;
+  message: string;
+  status: SiteMessageStatus;
+  notes: string | null;
+  created_at: string;
 }
 
 export interface MealMinuteSummary {

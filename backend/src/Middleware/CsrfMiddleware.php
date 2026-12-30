@@ -20,6 +20,9 @@ final class CsrfMiddleware implements MiddlewareInterface
         '/api/auth/request-reset',
         '/api/auth/accept-token',
     ];
+    private const PUBLIC_POST_PATHS = [
+        '/api/public/messages',
+    ];
 
     public function process(Request $request, RequestHandler $handler): Response
     {
@@ -29,6 +32,10 @@ final class CsrfMiddleware implements MiddlewareInterface
         }
 
         $path = $request->getUri()->getPath();
+        // Formulario publico de contato/oracao do site oficial (protegido por honeypot + rate-limit)
+        if ($method === 'POST' && in_array($path, self::PUBLIC_POST_PATHS, true)) {
+            return $handler->handle($request);
+        }
         $appOrigin = rtrim($_ENV['APP_ORIGIN'] ?? 'https://meal.icenvsp.com.br', '/');
         $origin = $request->getHeaderLine('Origin');
         if ($origin === '') {

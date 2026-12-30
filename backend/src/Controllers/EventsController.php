@@ -15,6 +15,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 final class EventsController
 {
     private const PUBLISH_ROLES = ['SECRETARIA', 'PRESBITERIO'];
+    private const ALLOWED_CATEGORIES = ['proximos', 'conferencias', 'ministerios'];
 
     public function list(Request $request, Response $response): Response
     {
@@ -39,7 +40,7 @@ final class EventsController
             $params[':to'] = $this->toUtcMysql($to);
         }
 
-        $sql = 'SELECT id, title, description_public, notes_internal, starts_at, ends_at, location_label, visibility, status, created_by, updated_by, updated_at
+        $sql = 'SELECT id, title, description_public, notes_internal, starts_at, ends_at, location_label, image_url, category, visibility, status, created_by, updated_by, updated_at
                 FROM meal_events';
         if ($where) {
             $sql .= ' WHERE ' . implode(' AND ', $where);
@@ -89,9 +90,17 @@ final class EventsController
             return ResponseHelper::error($response, 'O horário de término deve ser posterior ao início.', 422);
         }
 
+        $category = strtolower(trim((string)($body['category'] ?? 'proximos')));
+        if (!in_array($category, self::ALLOWED_CATEGORIES, true)) {
+            $category = 'proximos';
+        }
+        $imageUrl = isset($body['image_url']) && trim((string)$body['image_url']) !== ''
+            ? trim((string)$body['image_url'])
+            : null;
+
         $stmt = $pdo->prepare(
-            "INSERT INTO meal_events (title, description_public, notes_internal, starts_at, ends_at, location_label, visibility, status, created_by, updated_by)
-             VALUES (:title, :desc_pub, :notes_int, :starts, :ends, :loc, :vis, 'AGENDADO', :uid, :uid2)"
+            "INSERT INTO meal_events (title, description_public, notes_internal, starts_at, ends_at, location_label, image_url, category, visibility, status, created_by, updated_by)
+             VALUES (:title, :desc_pub, :notes_int, :starts, :ends, :loc, :img, :cat, :vis, 'AGENDADO', :uid, :uid2)"
         );
         $stmt->execute([
             ':title' => $title,
@@ -100,6 +109,8 @@ final class EventsController
             ':starts' => $startsUtc,
             ':ends' => $endsUtc,
             ':loc' => isset($body['location_label']) ? trim((string)$body['location_label']) : null,
+            ':img' => $imageUrl,
+            ':cat' => $category,
             ':vis' => $visibility,
             ':uid' => (int)$session['id'],
             ':uid2' => (int)$session['id'],
@@ -147,10 +158,19 @@ final class EventsController
             return ResponseHelper::error($response, 'O horário de término deve ser posterior ao início.', 422);
         }
 
+        $category = isset($body['category']) ? strtolower(trim((string)$body['category'])) : (string)($existing['category'] ?? 'proximos');
+        if (!in_array($category, self::ALLOWED_CATEGORIES, true)) {
+            $category = 'proximos';
+        }
+        $imageUrl = array_key_exists('image_url', $body)
+            ? (trim((string)$body['image_url']) !== '' ? trim((string)$body['image_url']) : null)
+            : ($existing['image_url'] ?? null);
+
         $upd = $pdo->prepare(
             'UPDATE meal_events
              SET title = :title, description_public = :desc_pub, notes_internal = :notes_int,
                  starts_at = :starts, ends_at = :ends, location_label = :loc,
+                 image_url = :img, category = :cat,
                  visibility = :vis, status = :status, updated_by = :uid
              WHERE id = :id'
         );
@@ -161,6 +181,8 @@ final class EventsController
             ':starts' => $startsUtc,
             ':ends' => $endsUtc,
             ':loc' => array_key_exists('location_label', $body) ? ($body['location_label'] ?: null) : $existing['location_label'],
+            ':img' => $imageUrl,
+            ':cat' => $category,
             ':vis' => $visibility,
             ':status' => $status,
             ':uid' => (int)$session['id'],

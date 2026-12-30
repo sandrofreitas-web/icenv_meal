@@ -15,15 +15,24 @@ final class CorsMiddleware implements MiddlewareInterface
     {
         $path = $request->getUri()->getPath();
         $origin = rtrim($request->getHeaderLine('Origin'), '/');
-        $publicSite = rtrim($_ENV['PUBLIC_SITE_ORIGIN'] ?? 'https://icenvsp.com.br', '/');
+        $isPublicApi = str_starts_with($path, '/api/public/');
 
-        if ($path === '/api/public/events' && $request->getMethod() === 'OPTIONS') {
+        if (!$isPublicApi) {
+            return $handler->handle($request);
+        }
+
+        $allowedOrigin = $this->matchAllowedOrigin($origin);
+        $methods = $path === '/api/public/messages' ? 'POST, OPTIONS' : 'GET, OPTIONS';
+
+        if ($request->getMethod() === 'OPTIONS') {
             $res = new SlimResponse(204);
-            if ($origin === $publicSite) {
+            if ($allowedOrigin !== null) {
                 $res = $res
-                    ->withHeader('Access-Control-Allow-Origin', $publicSite)
-                    ->withHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
+                    ->withHeader('Access-Control-Allow-Origin', $allowedOrigin)
+                    ->withHeader('Access-Control-Allow-Methods', $methods)
+                    ->withHeader('Access-Control-Allow-Headers', 'Content-Type')
                     ->withHeader('Access-Control-Allow-Credentials', 'false')
+                    ->withHeader('Access-Control-Max-Age', '600')
                     ->withHeader('Vary', 'Origin');
             }
             return $res;
@@ -31,13 +40,37 @@ final class CorsMiddleware implements MiddlewareInterface
 
         $response = $handler->handle($request);
 
-        if ($path === '/api/public/events' && $origin === $publicSite) {
+        if ($allowedOrigin !== null) {
             $response = $response
-                ->withHeader('Access-Control-Allow-Origin', $publicSite)
+                ->withHeader('Access-Control-Allow-Origin', $allowedOrigin)
                 ->withHeader('Access-Control-Allow-Credentials', 'false')
                 ->withHeader('Vary', 'Origin');
         }
 
         return $response;
+    }
+
+    private function matchAllowedOrigin(string $origin): ?string
+    {
+        if ($origin === '') {
+            return null;
+        }
+
+        $publicSite = rtrim($_ENV['PUBLIC_SITE_ORIGIN'] ?? 'https://icenvsp.com.br', '/');
+        $allowed = [
+            $publicSite,
+            'https://icenvsp.com.br',
+            'https://www.icenvsp.com.br',
+        ];
+
+        if (($_ENV['APP_ENV'] ?? 'production') !== 'production') {
+            $allowed[] = 'http://localhost:3000';
+            $allowed[] = 'http://127.0.0.1:3000';
+            $allowed[] = 'http://localhost:5173';
+            $allowed[] = 'http://127.0.0.1:5173';
+        }
+
+        $allowed = array_unique(array_map(static fn(string $o): string => rtrim($o, '/'), $allowed));
+        return in_array($origin, $allowed, true) ? $origin : null;
     }
 }
