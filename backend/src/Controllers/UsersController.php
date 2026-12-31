@@ -12,8 +12,8 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 final class UsersController
 {
-    private const ADMIN_ROLES = ['SECRETARIA', 'PRESBITERIO'];
-    private const VALID_ROLES = ['SECRETARIA', 'PRESBITERIO', 'MEMBRO_MEAL', 'TESOUREIRO'];
+    private const ADMIN_ROLES = ['ADMIN', 'SECRETARIA', 'PRESBITERIO'];
+    private const VALID_ROLES = ['ADMIN', 'SECRETARIA', 'PRESBITERIO', 'MEMBRO_MEAL', 'TESOUREIRO'];
 
     public function list(Request $request, Response $response): Response
     {
@@ -46,7 +46,8 @@ final class UsersController
         $name = trim((string)($body['name'] ?? ''));
         $email = strtolower(trim((string)($body['email'] ?? '')));
         $role = strtoupper(trim((string)($body['role'] ?? 'MEMBRO_MEAL')));
-        $mandateEnd = $body['mandate_end'] ?? null;
+        $mandateEnd = $role === 'ADMIN' ? null : ($body['mandate_end'] ?? null);
+        $sendInvite = array_key_exists('send_invite', $body) ? (bool)$body['send_invite'] : true;
 
         if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return ResponseHelper::error($response, 'Nome e e-mail válido são obrigatórios.', 422);
@@ -74,6 +75,14 @@ final class UsersController
             ':mandate_end' => $mandateEnd ?: null,
         ]);
         $newUserId = (int)$pdo->lastInsertId();
+        if (!$sendInvite) {
+            Audit::log($pdo, 'USER', $newUserId, 'CREATED', (int)$session['id'], ['role' => $role, 'email' => $email]);
+            return ResponseHelper::json($response, [
+                'id' => $newUserId,
+                'ok' => true,
+            ], 201);
+        }
+
         $inviteToken = Auth::createPasswordToken($pdo, $newUserId, 'INVITE');
         Audit::log($pdo, 'USER', $newUserId, 'INVITED', (int)$session['id'], ['role' => $role, 'email' => $email]);
 
@@ -102,10 +111,16 @@ final class UsersController
         }
 
         $body = ResponseHelper::readJsonBody((string)$request->getBody());
+        $newName = isset($body['name']) ? trim((string)$body['name']) : null;
         $newRole = isset($body['role']) ? strtoupper(trim((string)$body['role'])) : (string)$target['role'];
         $newActive = isset($body['active']) ? ((bool)$body['active'] ? 1 : 0) : (int)$target['active'];
-        $newMandate = array_key_exists('mandate_end', $body) ? ($body['mandate_end'] ?: null) : null;
+        $newMandate = $newRole === 'ADMIN'
+            ? null
+            : (array_key_exists('mandate_end', $body) ? ($body['mandate_end'] ?: null) : null);
 
+        if ($newName !== null && $newName === '') {
+            return ResponseHelper::error($response, 'Nome não pode ficar vazio.', 422);
+        }
         if (!in_array($newRole, self::VALID_ROLES, true)) {
             return ResponseHelper::error($response, 'Perfil inválido.', 422);
         }
@@ -115,7 +130,7 @@ final class UsersController
 
         if ($wasAdmin && !$willBeAdmin) {
             $count = (int)$pdo->query(
-                "SELECT COUNT(*) FROM meal_users WHERE active = 1 AND role IN ('SECRETARIA', 'PRESBITERIO')"
+                "SELECT COUNT(*) FROM meal_users WHERE active = 1 AND role IN ('ADMIN', 'SECRETARIA', 'PRESBITERIO')"
             )->fetchColumn();
             if ($count <= 1) {
                 return ResponseHelper::error(
@@ -128,7 +143,11 @@ final class UsersController
 
         $fields = 'role = :role, active = :active';
         $params = [':role' => $newRole, ':active' => $newActive, ':id' => $targetId];
-        if (array_key_exists('mandate_end', $body)) {
+        if ($newName !== null) {
+            $fields .= ', name = :name';
+            $params[':name'] = $newName;
+        }
+        if ($newRole === 'ADMIN' || array_key_exists('mandate_end', $body)) {
             $fields .= ', mandate_end = :mandate_end';
             $params[':mandate_end'] = $newMandate;
         }
@@ -145,5 +164,43 @@ final class UsersController
         ]);
 
         return ResponseHelper::json($response, ['ok' => true], 200);
+    }
+
+    public function resetLink(Request $request, Response $response, array $args): Response
+    {
+        $pdo = Database::get();
+        $session = $request->getAttribute('session') ?? Auth::currentSession($pdo);
+        if (!Auth::hasRole($session, self::ADMIN_ROLES)) {
+            return ResponseHelper::error($response, 'Acesso restrito à Secretaria e ao Presbitério.', 403);
+        }
+
+        $targetId = (int)($args['id'] ?? 0);
+        $stmt = $pdo->prepare('SELECT id, name, email, active FROM meal_users WHERE id = :id');
+        $stmt->execute([':id' => $targetId]);
+        $target = $stmt->fetch();
+        if (!$target) {
+            return ResponseHelper::error($response, 'Membro não encontrado.', 404);
+        }
+        if (!(int)$target['active']) {
+            return ResponseHelper::error($response, 'Reative o membro antes de gerar um link de redefinição de senha.', 409);
+        }
+
+        // Invalida links anteriores de RESET nao utilizados
+        $pdo->prepare(
+            "DELETE FROM meal_password_tokens WHERE user_id = :uid AND purpose = 'RESET' AND used_at IS NULL"
+        )->execute([':uid' => $targetId]);
+
+        $token = Auth::createPasswordToken($pdo, $targetId, 'RESET');
+        Audit::log($pdo, 'USER', $targetId, 'RESET_LINK_GENERATED', (int)$session['id'], [
+            'email' => (string)$target['email'],
+        ]);
+
+        $origin = rtrim($_ENV['APP_ORIGIN'] ?? 'https://meal.icenvsp.com.br', '/');
+        return ResponseHelper::json($response, [
+            'ok' => true,
+            'reset_url' => $origin . '/definir-senha?token=' . $token,
+            'expires_in_hours' => 1,
+            'user_name' => (string)$target['name'],
+        ], 201);
     }
 }

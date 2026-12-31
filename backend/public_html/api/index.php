@@ -74,6 +74,7 @@ $app->post('/api/auth/accept-token', [AuthController::class, 'acceptToken']);
 $app->get('/api/users', [UsersController::class, 'list']);
 $app->post('/api/users/invite', [UsersController::class, 'invite']);
 $app->patch('/api/users/{id:[0-9]+}', [UsersController::class, 'update']);
+$app->post('/api/users/{id:[0-9]+}/reset-link', [UsersController::class, 'resetLink']);
 
 // Agenda unificada (eventos publicos e internos)
 $app->get('/api/events', [EventsController::class, 'list']);
@@ -81,12 +82,14 @@ $app->post('/api/events', [EventsController::class, 'create']);
 $app->patch('/api/events/{id:[0-9]+}', [EventsController::class, 'update']);
 $app->delete('/api/events/{id:[0-9]+}', [EventsController::class, 'cancel']);
 
-// Atas e deliberacoes (incl. 4o RTD)
+// Atas e deliberacoes (incl. 4o RTD e PDF institucional)
 $app->get('/api/minutes/templates', [MinutesController::class, 'templates']);
 $app->get('/api/minutes', [MinutesController::class, 'list']);
 $app->get('/api/minutes/{id:[0-9]+}', [MinutesController::class, 'get']);
 $app->post('/api/minutes', [MinutesController::class, 'create']);
+$app->post('/api/minutes/upload-institutional', [MinutesController::class, 'uploadInstitutional']);
 $app->patch('/api/minutes/{id:[0-9]+}', [MinutesController::class, 'update']);
+$app->patch('/api/minutes/{id:[0-9]+}/metadata', [MinutesController::class, 'updateMetadata']);
 $app->post('/api/minutes/{id:[0-9]+}/approve', [MinutesController::class, 'approve']);
 $app->post('/api/minutes/{id:[0-9]+}/register-rtd', [MinutesController::class, 'registerRtd']);
 $app->get('/api/minutes/{id:[0-9]+}/export', [MinutesController::class, 'export']);
@@ -99,9 +102,12 @@ $app->patch('/api/action-items/{id:[0-9]+}', [ActionItemsController::class, 'upd
 // Documentos privados (fora de public_html)
 $app->get('/api/documents/{id:[0-9]+}/download', [DocumentsController::class, 'download']);
 
-// Acervo institucional (somente leitura; fonte unica no main_vault)
+// Acervo institucional (navegacao em pastas + gestao por ADMIN e SECRETARIA)
 $app->get('/api/kb/articles', [KbController::class, 'listArticles']);
+$app->post('/api/kb/articles', [KbController::class, 'createArticle']);
 $app->get('/api/kb/articles/{slug:[a-z0-9-]+}', [KbController::class, 'getArticle']);
+$app->patch('/api/kb/articles/{slug:[a-z0-9-]+}', [KbController::class, 'updateArticle']);
+$app->delete('/api/kb/articles/{slug:[a-z0-9-]+}', [KbController::class, 'deleteArticle']);
 $app->get('/api/kb/contacts', [KbController::class, 'listContacts']);
 
 // Gestao do Site Publico (SECRETARIA e PRESBITERIO)

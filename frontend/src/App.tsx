@@ -1,23 +1,34 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { apiRequest, setCsrfToken } from './api/client';
 import type { MealRole, MealUser } from './types';
-import LoginPage from './pages/LoginPage';
-import AcceptTokenPage from './pages/AcceptTokenPage';
-import HomePendenciasPage from './pages/HomePendenciasPage';
-import CalendarPage from './pages/CalendarPage';
-import MinutesListPage from './pages/MinutesListPage';
-import MinuteEditorPage from './pages/MinuteEditorPage';
-import LeadershipAdminPage from './pages/LeadershipAdminPage';
-import KbIndexPage from './pages/KbIndexPage';
-import SitePublicAdminPage from './pages/SitePublicAdminPage';
+
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const AcceptTokenPage = lazy(() => import('./pages/AcceptTokenPage'));
+const HomePendenciasPage = lazy(() => import('./pages/HomePendenciasPage'));
+const CalendarPage = lazy(() => import('./pages/CalendarPage'));
+const MinutesListPage = lazy(() => import('./pages/MinutesListPage'));
+const MinuteEditorPage = lazy(() => import('./pages/MinuteEditorPage'));
+const KbIndexPage = lazy(() => import('./pages/KbIndexPage'));
+const SitePublicAdminPage = lazy(() => import('./pages/SitePublicAdminPage'));
+const LeadershipAdminPage = lazy(() => import('./pages/LeadershipAdminPage'));
 
 const ROLE_LABELS: Record<MealRole, string> = {
+  ADMIN: 'Administrador',
   SECRETARIA: 'Secretaria',
   PRESBITERIO: 'Presbitério',
   MEMBRO_MEAL: 'Membro MEAL',
   TESOUREIRO: 'Tesouraria',
 };
+
+function PageFallback() {
+  return (
+    <div className="py-16 flex flex-col items-center justify-center gap-3 text-primary">
+      <div className="w-7 h-7 rounded-full border-2 border-accent border-t-primary animate-spin" />
+      <p className="type-meta text-neutral-dark">Carregando seção...</p>
+    </div>
+  );
+}
 
 function NavIcon({ name, active }: { name: string; active: boolean }) {
   const cls = `w-5 h-5 ${active ? 'text-primary' : 'text-neutral-dark'}`;
@@ -91,26 +102,39 @@ export default function App() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-surface text-primary px-4">
         <div className="w-8 h-8 rounded-full border-2 border-accent border-t-primary animate-spin" />
-        <p className="text-sm text-neutral-dark">Carregando Portal da Liderança...</p>
+        <p className="type-body text-neutral-dark">Carregando Portal da Liderança...</p>
       </div>
+    );
+  }
+
+  // Permite abrir /definir-senha?token=... mesmo quando já houver sessão ativa no navegador
+  if (location.pathname === '/definir-senha') {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/definir-senha" element={<AcceptTokenPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
   if (!user) {
     return (
-      <Routes>
-        <Route path="/login" element={<LoginPage onSuccess={setUser} />} />
-        <Route path="/definir-senha" element={<AcceptTokenPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      <Suspense fallback={<PageFallback />}>
+        <Routes>
+          <Route path="/login" element={<LoginPage onSuccess={setUser} />} />
+          <Route path="/definir-senha" element={<AcceptTokenPage />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </Suspense>
     );
   }
 
-  const isAdmin = user.role === 'SECRETARIA' || user.role === 'PRESBITERIO';
+  const isAdmin = user.role === 'ADMIN' || user.role === 'SECRETARIA' || user.role === 'PRESBITERIO';
   const nav = [
-    { to: '/pendencias', label: 'Pendências', shortLabel: 'Ações', icon: 'pendencias' },
+    { to: '/pendencias', label: 'ATAS de reunião', shortLabel: 'Atas', icon: 'pendencias' },
     { to: '/agenda', label: 'Agenda', shortLabel: 'Agenda', icon: 'agenda' },
-    { to: '/atas', label: 'Atas', shortLabel: 'Atas', icon: 'atas' },
+    { to: '/atas', label: 'Documentos institucionais', shortLabel: 'Docs', icon: 'atas' },
     { to: '/acervo', label: 'Acervo', shortLabel: 'Acervo', icon: 'acervo' },
     ...(isAdmin
       ? [
@@ -122,38 +146,39 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
-      {/* Cabeçalho institucional — equalizado ao TopNavBar de icenvsp.com.br */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100 py-2 sm:py-2.5">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-xs border-b border-outline-variant/50 py-2 sm:py-2.5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-3">
             <Link to="/pendencias" className="flex items-center gap-3 min-w-0 shrink-0 group">
               <div className="flex items-center select-none h-11 sm:h-12 md:h-14">
                 <img
                   src="/brand/icenv-logo-horizontal-colorido.png"
                   alt="Igreja Cristã Evangélica Nova Vida"
-                  className="h-full w-auto max-h-full object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="h-full w-auto max-h-full object-contain drop-shadow-xs transition-transform duration-200 group-hover:scale-[1.02]"
                 />
               </div>
-              <span className="hidden sm:inline-block h-6 w-[1px] bg-gray-200" aria-hidden="true" />
-              <div className="hidden sm:block min-w-0 leading-tight">
-                <div className="text-[13px] font-semibold text-primary truncate">
+              <span className="hidden sm:inline-block h-7 w-[1px] bg-outline-variant/70" aria-hidden="true" />
+              <div className="hidden sm:block min-w-0">
+                <div className="font-display font-bold text-xl tracking-[-0.02em] leading-none text-primary truncate">
                   Portal MEAL
                 </div>
-                <div className="text-[13px] text-neutral-dark truncate">
+                <div className="type-meta text-neutral-dark truncate mt-0.5">
                   {user.name}, {ROLE_LABELS[user.role]}
                 </div>
               </div>
             </Link>
 
-            {/* Navegação desktop */}
-            <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 whitespace-nowrap" aria-label="Navegação principal">
+            <nav
+              className="hidden lg:flex items-center gap-1 whitespace-nowrap"
+              aria-label="Navegação principal"
+            >
               {nav.map((item) => {
                 const active = location.pathname.startsWith(item.to);
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`px-3 py-2 rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50 ${
+                    className={`px-3 py-2 rounded-md type-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50 ${
                       active
                         ? 'bg-secondary/15 text-primary font-bold'
                         : 'text-neutral-dark font-medium hover:text-secondary hover:bg-surface'
@@ -164,21 +189,22 @@ export default function App() {
                 );
               })}
 
-              <div className="h-5 w-[1px] bg-gray-200 mx-2 self-center" aria-hidden="true" />
+              <div className="h-5 w-[1px] bg-outline-variant/70 mx-2 self-center" aria-hidden="true" />
 
               <button
+                type="button"
                 onClick={handleLogout}
-                className="px-3 py-2 rounded-md text-sm font-medium text-neutral-dark hover:text-primary hover:bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50"
+                className="px-3 py-2 rounded-md type-meta font-medium text-neutral-dark hover:text-primary hover:bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50"
               >
                 Sair
               </button>
             </nav>
 
-            {/* Botão sair mobile */}
             <button
+              type="button"
               onClick={handleLogout}
               aria-label="Sair da conta"
-              className="md:hidden min-h-[40px] px-3 rounded-lg border border-outline-variant bg-surface text-primary text-[13px] font-medium active:bg-accent-light cursor-pointer shrink-0"
+              className="lg:hidden min-h-[40px] px-3.5 rounded-lg border border-outline-variant bg-surface text-primary type-meta font-medium active:bg-accent-light cursor-pointer shrink-0"
             >
               Sair
             </button>
@@ -186,24 +212,26 @@ export default function App() {
         </div>
       </header>
 
-      {/* Conteúdo principal */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-7 pb-24 md:pb-10">
-        <Routes>
-          <Route path="/pendencias" element={<HomePendenciasPage user={user} />} />
-          <Route path="/agenda" element={<CalendarPage user={user} />} />
-          <Route path="/atas" element={<MinutesListPage user={user} />} />
-          <Route path="/atas/:id" element={<MinuteEditorPage user={user} />} />
-          <Route path="/acervo" element={<KbIndexPage />} />
-          {isAdmin && <Route path="/site" element={<SitePublicAdminPage />} />}
-          {isAdmin && <Route path="/lideranca" element={<LeadershipAdminPage />} />}
-          <Route path="*" element={<Navigate to="/pendencias" replace />} />
-        </Routes>
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 pb-24 lg:pb-12">
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/pendencias" element={<HomePendenciasPage user={user} />} />
+            <Route path="/atas-reuniao" element={<Navigate to="/pendencias" replace />} />
+            <Route path="/agenda" element={<CalendarPage user={user} />} />
+            <Route path="/atas" element={<MinutesListPage user={user} />} />
+            <Route path="/documentos" element={<Navigate to="/atas" replace />} />
+            <Route path="/atas/:id" element={<MinuteEditorPage user={user} />} />
+            <Route path="/acervo" element={<KbIndexPage user={user} />} />
+            {isAdmin && <Route path="/site" element={<SitePublicAdminPage />} />}
+            {isAdmin && <Route path="/lideranca" element={<LeadershipAdminPage />} />}
+            <Route path="*" element={<Navigate to="/pendencias" replace />} />
+          </Routes>
+        </Suspense>
       </main>
 
-      {/* Barra de navegação inferior fixa (mobile) */}
       <nav
         aria-label="Navegação inferior"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-outline-variant safe-bottom"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-outline-variant safe-bottom"
       >
         <div
           className="grid h-16"
@@ -215,15 +243,15 @@ export default function App() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`relative flex flex-col items-center justify-center gap-0.5 text-[13px] font-medium transition-colors ${
-                  active ? 'text-primary' : 'text-neutral-dark'
+                className={`relative flex flex-col items-center justify-center gap-0.5 type-meta font-medium transition-colors ${
+                  active ? 'text-primary font-semibold' : 'text-neutral-dark'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 inset-x-3 h-0.5 rounded-full bg-primary" />
+                  <span className="absolute top-0 inset-x-2.5 h-0.5 rounded-full bg-primary" />
                 )}
                 <NavIcon name={item.icon} active={active} />
-                <span className="truncate max-w-full px-1">{item.shortLabel}</span>
+                <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
               </Link>
             );
           })}

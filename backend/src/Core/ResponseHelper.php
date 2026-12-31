@@ -30,6 +30,9 @@ final class ResponseHelper
      */
     public static function readJsonBody(string $rawBody): array
     {
+        if (str_starts_with($rawBody, "\xEF\xBB\xBF")) {
+            $rawBody = substr($rawBody, 3);
+        }
         if (trim($rawBody) === '') {
             return [];
         }

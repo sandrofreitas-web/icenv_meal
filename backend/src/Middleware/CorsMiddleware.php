@@ -66,6 +66,8 @@ final class CorsMiddleware implements MiddlewareInterface
         if (($_ENV['APP_ENV'] ?? 'production') !== 'production') {
             $allowed[] = 'http://localhost:3000';
             $allowed[] = 'http://127.0.0.1:3000';
+            $allowed[] = 'http://localhost:3070';
+            $allowed[] = 'http://127.0.0.1:3070';
             $allowed[] = 'http://localhost:5173';
             $allowed[] = 'http://127.0.0.1:5173';
         }

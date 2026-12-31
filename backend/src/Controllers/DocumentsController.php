@@ -32,7 +32,7 @@ final class DocumentsController
             return ResponseHelper::error($response, 'Documento não encontrado.', 404);
         }
 
-        if (($doc['access_scope'] ?? 'MEAL_ALL') === 'PRESBITERIO_ONLY' && !Auth::hasRole($session, ['PRESBITERIO', 'SECRETARIA'])) {
+        if (($doc['access_scope'] ?? 'MEAL_ALL') === 'PRESBITERIO_ONLY' && !Auth::hasRole($session, ['ADMIN', 'PRESBITERIO', 'SECRETARIA'])) {
             return ResponseHelper::error($response, 'Acesso restrito ao Presbitério.', 403);
         }
 
@@ -54,12 +54,15 @@ final class DocumentsController
             return ResponseHelper::error($response, 'Falha ao ler arquivo.', 500);
         }
 
+        $q = $request->getQueryParams();
+        $disposition = (($q['inline'] ?? '') === '1') ? 'inline' : 'attachment';
+
         $response->getBody()->write($bytes);
         return $response
             ->withStatus(200)
             ->withHeader('Content-Type', (string)$doc['mime_type'])
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $safeName . '"')
+            ->withHeader('Content-Disposition', $disposition . '; filename="' . $safeName . '"')
             ->withHeader('X-Content-Type-Options', 'nosniff')
-            ->withHeader('Cache-Control', 'no-store');
+            ->withHeader('Cache-Control', 'private, no-store');
     }
 }

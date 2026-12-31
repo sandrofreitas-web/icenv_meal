@@ -14,7 +14,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 final class EventsController
 {
-    private const PUBLISH_ROLES = ['SECRETARIA', 'PRESBITERIO'];
+    private const PUBLISH_ROLES = ['ADMIN', 'SECRETARIA', 'PRESBITERIO'];
     private const ALLOWED_CATEGORIES = ['proximos', 'conferencias', 'ministerios'];
 
     public function list(Request $request, Response $response): Response

@@ -14,7 +14,7 @@ use Psr\Http\Message\UploadedFileInterface;
 
 final class SiteCmsController
 {
-    private const ADMIN_ROLES = ['SECRETARIA', 'PRESBITERIO'];
+    private const ADMIN_ROLES = ['ADMIN', 'SECRETARIA', 'PRESBITERIO'];
     private const ALLOWED_MESSAGE_STATUS = ['unread', 'read', 'answered', 'archived'];
     private const ALLOWED_MEDIA_MIMES = [
         'image/jpeg' => 'jpg',

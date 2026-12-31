@@ -13,7 +13,7 @@ export function formatMinuteForWhatsApp(m: MinuteSummaryInput): string {
   const openItems = m.action_items.filter((a) => a.status !== 'CANCELADA' && a.status !== 'CONCLUIDA');
 
   const lines: string[] = [
-    `*ICENV — Resumo de Reunião (${dateFmt})*`,
+    `*ICENV | Resumo de Reunião (${dateFmt})*`,
     `*${m.title}*`,
     `Status: ${m.status === 'APROVADA_TRAVADA' ? 'Aprovada e travada' : m.status === 'REGISTRADA_4RTD' ? 'Registrada no 4º RTD' : 'Rascunho'}`,
   ];
@@ -26,7 +26,7 @@ export function formatMinuteForWhatsApp(m: MinuteSummaryInput): string {
     lines.push('', '*Encaminhamentos pendentes:*');
     for (const item of openItems) {
       const owner = item.owner_display ? ` (${item.owner_display})` : '';
-      const due = item.due_date ? ` — prazo ${item.due_date.split('-').reverse().join('/')}` : '';
+      const due = item.due_date ? `, prazo ${item.due_date.split('-').reverse().join('/')}` : '';
       lines.push(`• ${item.title}${owner}${due}`);
     }
   } else {

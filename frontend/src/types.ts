@@ -1,4 +1,4 @@
-export type MealRole = 'SECRETARIA' | 'PRESBITERIO' | 'MEMBRO_MEAL' | 'TESOUREIRO';
+export type MealRole = 'ADMIN' | 'SECRETARIA' | 'PRESBITERIO' | 'MEMBRO_MEAL' | 'TESOUREIRO';
 
 export interface MealUser {
   id: number;

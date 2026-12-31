@@ -32,7 +32,7 @@ final class ActionItemsController
             $where[] = 'a.status = :status';
             $params[':status'] = strtoupper((string)$q['status']);
         }
-        if (!Auth::hasRole($session, ['PRESBITERIO', 'SECRETARIA'])) {
+        if (!Auth::hasRole($session, ['ADMIN', 'PRESBITERIO', 'SECRETARIA'])) {
             $where[] = "(m.id IS NULL OR m.access_scope = 'MEAL_ALL')";
         }
 
@@ -99,7 +99,7 @@ final class ActionItemsController
             return ResponseHelper::error($response, 'Pendência não encontrada.', 404);
         }
 
-        $isAdmin = Auth::hasRole($session, ['SECRETARIA', 'PRESBITERIO']);
+        $isAdmin = Auth::hasRole($session, ['ADMIN', 'SECRETARIA', 'PRESBITERIO']);
         $isOwner = $existing['owner_user_id'] !== null && (int)$existing['owner_user_id'] === (int)$session['id'];
         if (!$isAdmin && !$isOwner) {
             return ResponseHelper::error($response, 'Apenas o responsável, Secretaria ou Presbitério podem alterar esta pendência.', 403);
