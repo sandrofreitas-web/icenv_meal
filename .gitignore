@@ -7,6 +7,10 @@ node_modules/
 dist/
 meal_private_storage/
 meal_backups/
+backend/sql/003_seed_kb_from_vault.sql
+backend/sql/*_private*.sql
+backend/sql/*lideranca*.sql
+backend/sql/*contacts_seed*.sql
 *.log
 *.sql.gz
 *.age

@@ -12,7 +12,7 @@
 param(
     [string]$VaultRoot = "G:\Meu Drive\main_vault",
     [string]$DriveAcervoRoot = "I:\Meu Drive\01. MEAL\Acervo_Portal",
-    [string]$OutSql = "C:\Docker\projects\icenv_meal\backend\sql\003_seed_kb_from_vault.sql"
+    [string]$OutSql = "I:\Meu Drive\01. MEAL\Acervo_Portal\_sql\003_seed_kb_from_vault.sql"
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,6 +40,16 @@ $specs = @(
         RelPath    = "05_Areas\02_Igreja\Igreja_Drive.md"
     },
     # 01_MEAL
+    @{
+        Slug       = "estatuto-icenv"
+        Category   = "GOVERNANCA"
+        FolderPath = "01_MEAL"
+        SortOrder  = 5
+        Title      = "Estatuto Social da ICENV"
+        Notice     = ""
+        Scope      = "MEAL_ALL"
+        RelPath    = "05_Areas\02_Igreja\01_MEAL\Estatuto_ICENV.md"
+    },
     @{
         Slug       = "governanca-e-lideranca"
         Category   = "GOVERNANCA"
@@ -228,6 +238,10 @@ ON DUPLICATE KEY UPDATE
     Write-Host "  [OK] $($sp.FolderPath)/$($sp.Slug) ($($sp.Scope) | $($clean.Length) chars)" -ForegroundColor Green
 }
 
+$outSqlDir = [System.IO.Path]::GetDirectoryName($OutSql)
+if ($outSqlDir -and -not (Test-Path -LiteralPath $outSqlDir)) {
+    New-Item -ItemType Directory -Path $outSqlDir -Force | Out-Null
+}
 Set-Content -LiteralPath $OutSql -Value $sb.ToString() -Encoding UTF8 -NoNewline
 Write-Host "Seed gerado em: $OutSql" -ForegroundColor Cyan
 if ($copyToDrive) {
