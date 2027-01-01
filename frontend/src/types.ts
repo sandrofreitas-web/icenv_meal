@@ -117,3 +117,33 @@ export interface MealMinuteDetail extends MealMinuteSummary {
   amends_minute_id: number | null;
   action_items: MealActionItem[];
 }
+
+export interface MealDashboardSummary {
+  today_sp: string;
+  action_items: {
+    total_open_count: number;
+    my_open_count: number;
+    overdue_count: number;
+    open_items: MealActionItem[];
+  };
+  events: {
+    upcoming_count: number;
+    upcoming: MealEvent[];
+  };
+  minutes: {
+    total_count: number;
+    draft_count: number;
+    recent: MealMinuteSummary[];
+  };
+  kb: {
+    total_articles: number;
+    folders_count: number;
+  };
+  admin: {
+    unread_messages_count: number;
+    sermons_count: number;
+    active_slides_count: number;
+    public_upcoming_events_count: number;
+    active_leaders_count: number;
+  } | null;
+}

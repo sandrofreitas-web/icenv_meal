@@ -5,9 +5,9 @@ import type { MealRole, MealUser } from './types';
 
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const AcceptTokenPage = lazy(() => import('./pages/AcceptTokenPage'));
+const HomePage = lazy(() => import('./pages/HomePage'));
 const HomePendenciasPage = lazy(() => import('./pages/HomePendenciasPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
-const MinutesListPage = lazy(() => import('./pages/MinutesListPage'));
 const MinuteEditorPage = lazy(() => import('./pages/MinuteEditorPage'));
 const KbIndexPage = lazy(() => import('./pages/KbIndexPage'));
 const SitePublicAdminPage = lazy(() => import('./pages/SitePublicAdminPage'));
@@ -21,6 +21,13 @@ const ROLE_LABELS: Record<MealRole, string> = {
   TESOUREIRO: 'Tesouraria',
 };
 
+function isNavActive(to: string, pathname: string): boolean {
+  if (to === '/') {
+    return pathname === '/' || pathname === '/inicio';
+  }
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
 function PageFallback() {
   return (
     <div className="py-16 flex flex-col items-center justify-center gap-3 text-primary">
@@ -33,6 +40,12 @@ function PageFallback() {
 function NavIcon({ name, active }: { name: string; active: boolean }) {
   const cls = `w-5 h-5 ${active ? 'text-primary' : 'text-neutral-dark'}`;
   switch (name) {
+    case 'inicio':
+      return (
+        <svg className={cls} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={active ? 2.2 : 1.75}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+        </svg>
+      );
     case 'pendencias':
       return (
         <svg className={cls} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={active ? 2.2 : 1.75}>
@@ -57,7 +70,7 @@ function NavIcon({ name, active }: { name: string; active: boolean }) {
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
         </svg>
       );
-    case 'site':
+    case 'gestao':
       return (
         <svg className={cls} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={active ? 2.2 : 1.75}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
@@ -75,7 +88,12 @@ function NavIcon({ name, active }: { name: string; active: boolean }) {
 export default function App() {
   const [user, setUser] = useState<MealUser | null>(null);
   const [checking, setChecking] = useState(true);
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    setAdminMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     apiRequest<{ user: MealUser; csrf_token: string }>('/api/auth/me')
@@ -130,26 +148,42 @@ export default function App() {
     );
   }
 
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SECRETARIA' || user.role === 'PRESBITERIO';
-  const nav = [
-    { to: '/pendencias', label: 'ATAS de reunião', shortLabel: 'Atas', icon: 'pendencias' },
-    { to: '/agenda', label: 'Agenda', shortLabel: 'Agenda', icon: 'agenda' },
-    { to: '/atas', label: 'Documentos institucionais', shortLabel: 'Docs', icon: 'atas' },
-    { to: '/acervo', label: 'Acervo', shortLabel: 'Acervo', icon: 'acervo' },
+  const isAdmin =
+    user.role === 'ADMIN' || user.role === 'SECRETARIA' || user.role === 'PRESBITERIO';
+
+  const desktopNav = [
+    { to: '/', label: 'Início' },
+    { to: '/pendencias', label: 'MEAL' },
+    { to: '/agenda', label: 'Agenda' },
+    { to: '/acervo', label: 'Acervo' },
     ...(isAdmin
       ? [
-          { to: '/site', label: 'Site Público', shortLabel: 'Site', icon: 'site' },
-          { to: '/lideranca', label: 'Liderança', shortLabel: 'Equipe', icon: 'lideranca' },
+          { to: '/site', label: 'Site Público' },
+          { to: '/lideranca', label: 'Liderança' },
         ]
       : []),
   ];
+
+  const mobileNav = [
+    { to: '/', shortLabel: 'Início', icon: 'inicio' },
+    { to: '/pendencias', shortLabel: 'MEAL', icon: 'pendencias' },
+    { to: '/agenda', shortLabel: 'Agenda', icon: 'agenda' },
+    { to: '/acervo', shortLabel: 'Acervo', icon: 'acervo' },
+  ];
+
+  const isGestaoActive =
+    adminMenuOpen ||
+    isNavActive('/site', location.pathname) ||
+    isNavActive('/lideranca', location.pathname);
+
+  const mobileColCount = mobileNav.length + (isAdmin ? 1 : 0);
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-xs border-b border-outline-variant/50 py-2 sm:py-2.5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-3">
-            <Link to="/pendencias" className="flex items-center gap-3 min-w-0 shrink-0 group">
+            <Link to="/" className="flex items-center gap-3 min-w-0 shrink-0 group">
               <div className="flex items-center select-none h-11 sm:h-12 md:h-14">
                 <img
                   src="/brand/icenv-logo-horizontal-colorido.png"
@@ -157,8 +191,11 @@ export default function App() {
                   className="h-full w-auto max-h-full object-contain drop-shadow-xs transition-transform duration-200 group-hover:scale-[1.02]"
                 />
               </div>
-              <span className="hidden sm:inline-block h-7 w-[1px] bg-outline-variant/70" aria-hidden="true" />
-              <div className="hidden sm:block min-w-0">
+              <span
+                className="hidden xl:inline-block h-7 w-[1px] bg-outline-variant/70"
+                aria-hidden="true"
+              />
+              <div className="hidden xl:block min-w-0">
                 <div className="font-display font-bold text-xl tracking-[-0.02em] leading-none text-primary truncate">
                   Portal MEAL
                 </div>
@@ -169,16 +206,16 @@ export default function App() {
             </Link>
 
             <nav
-              className="hidden lg:flex items-center gap-1 whitespace-nowrap"
+              className="hidden lg:flex items-center gap-0.5 xl:gap-1 whitespace-nowrap"
               aria-label="Navegação principal"
             >
-              {nav.map((item) => {
-                const active = location.pathname.startsWith(item.to);
+              {desktopNav.map((item) => {
+                const active = isNavActive(item.to, location.pathname);
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`px-3 py-2 rounded-md type-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50 ${
+                    className={`px-2.5 xl:px-3 py-2 rounded-md type-meta transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50 ${
                       active
                         ? 'bg-secondary/15 text-primary font-bold'
                         : 'text-neutral-dark font-medium hover:text-secondary hover:bg-surface'
@@ -189,12 +226,15 @@ export default function App() {
                 );
               })}
 
-              <div className="h-5 w-[1px] bg-outline-variant/70 mx-2 self-center" aria-hidden="true" />
+              <div
+                className="h-5 w-[1px] bg-outline-variant/70 mx-1.5 xl:mx-2 self-center"
+                aria-hidden="true"
+              />
 
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-3 py-2 rounded-md type-meta font-medium text-neutral-dark hover:text-primary hover:bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50"
+                className="px-2.5 xl:px-3 py-2 rounded-md type-meta font-medium text-neutral-dark hover:text-primary hover:bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50"
               >
                 Sair
               </button>
@@ -215,19 +255,64 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 pb-24 lg:pb-12">
         <Suspense fallback={<PageFallback />}>
           <Routes>
+            <Route path="/" element={<HomePage user={user} />} />
+            <Route path="/inicio" element={<Navigate to="/" replace />} />
             <Route path="/pendencias" element={<HomePendenciasPage user={user} />} />
+            <Route path="/meal" element={<Navigate to="/pendencias" replace />} />
             <Route path="/atas-reuniao" element={<Navigate to="/pendencias" replace />} />
             <Route path="/agenda" element={<CalendarPage user={user} />} />
-            <Route path="/atas" element={<MinutesListPage user={user} />} />
-            <Route path="/documentos" element={<Navigate to="/atas" replace />} />
+            <Route path="/atas" element={<Navigate to="/acervo" replace />} />
+            <Route path="/documentos" element={<Navigate to="/acervo" replace />} />
             <Route path="/atas/:id" element={<MinuteEditorPage user={user} />} />
             <Route path="/acervo" element={<KbIndexPage user={user} />} />
             {isAdmin && <Route path="/site" element={<SitePublicAdminPage />} />}
             {isAdmin && <Route path="/lideranca" element={<LeadershipAdminPage />} />}
-            <Route path="*" element={<Navigate to="/pendencias" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </main>
+
+      {isAdmin && adminMenuOpen && (
+        <>
+          <div
+            className="lg:hidden fixed inset-0 z-30 bg-primary/20"
+            aria-hidden="true"
+            onClick={() => setAdminMenuOpen(false)}
+          />
+          <div
+            role="menu"
+            aria-label="Áreas de gestão"
+            className="lg:hidden fixed inset-x-3 bottom-[4.5rem] z-40 sheet-surface divide-y divide-surface-container-high overflow-hidden"
+          >
+            <Link
+              to="/site"
+              role="menuitem"
+              onClick={() => setAdminMenuOpen(false)}
+              className={`min-h-[48px] px-4 flex items-center justify-between type-body font-medium transition-colors ${
+                isNavActive('/site', location.pathname)
+                  ? 'bg-secondary/10 text-primary font-semibold'
+                  : 'text-primary hover:bg-surface-container-low'
+              }`}
+            >
+              <span>Site Público</span>
+              <span className="type-meta text-neutral-dark">icenvsp.com.br</span>
+            </Link>
+            <Link
+              to="/lideranca"
+              role="menuitem"
+              onClick={() => setAdminMenuOpen(false)}
+              className={`min-h-[48px] px-4 flex items-center justify-between type-body font-medium transition-colors ${
+                isNavActive('/lideranca', location.pathname)
+                  ? 'bg-secondary/10 text-primary font-semibold'
+                  : 'text-primary hover:bg-surface-container-low'
+              }`}
+            >
+              <span>Gestão da Liderança</span>
+              <span className="type-meta text-neutral-dark">Mandatos e acesso</span>
+            </Link>
+          </div>
+        </>
+      )}
 
       <nav
         aria-label="Navegação inferior"
@@ -235,14 +320,15 @@ export default function App() {
       >
         <div
           className="grid h-16"
-          style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${mobileColCount}, minmax(0, 1fr))` }}
         >
-          {nav.map((item) => {
-            const active = location.pathname.startsWith(item.to);
+          {mobileNav.map((item) => {
+            const active = isNavActive(item.to, location.pathname) && !adminMenuOpen;
             return (
               <Link
                 key={item.to}
                 to={item.to}
+                onClick={() => setAdminMenuOpen(false)}
                 className={`relative flex flex-col items-center justify-center gap-0.5 type-meta font-medium transition-colors ${
                   active ? 'text-primary font-semibold' : 'text-neutral-dark'
                 }`}
@@ -255,6 +341,24 @@ export default function App() {
               </Link>
             );
           })}
+
+          {isAdmin && (
+            <button
+              type="button"
+              aria-expanded={adminMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setAdminMenuOpen((prev) => !prev)}
+              className={`relative flex flex-col items-center justify-center gap-0.5 type-meta font-medium transition-colors cursor-pointer ${
+                isGestaoActive ? 'text-primary font-semibold' : 'text-neutral-dark'
+              }`}
+            >
+              {isGestaoActive && (
+                <span className="absolute top-0 inset-x-2.5 h-0.5 rounded-full bg-primary" />
+              )}
+              <NavIcon name="gestao" active={isGestaoActive} />
+              <span className="truncate max-w-full px-0.5">Gestão</span>
+            </button>
+          )}
         </div>
       </nav>
     </div>

@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 use Dotenv\Dotenv;
 use IcenvMeal\Controllers\ActionItemsController;
+use IcenvMeal\Controllers\AtaIngestController;
 use IcenvMeal\Controllers\AuthController;
+use IcenvMeal\Controllers\DashboardController;
 use IcenvMeal\Controllers\DocumentsController;
 use IcenvMeal\Controllers\EventsController;
 use IcenvMeal\Controllers\KbController;
@@ -70,6 +72,9 @@ $app->get('/api/auth/me', [AuthController::class, 'me']);
 $app->post('/api/auth/request-reset', [AuthController::class, 'requestReset']);
 $app->post('/api/auth/accept-token', [AuthController::class, 'acceptToken']);
 
+// Painel inicial consolidado
+$app->get('/api/dashboard', [DashboardController::class, 'summary']);
+
 // Lideranca (bienio)
 $app->get('/api/users', [UsersController::class, 'list']);
 $app->post('/api/users/invite', [UsersController::class, 'invite']);
@@ -94,10 +99,12 @@ $app->post('/api/minutes/{id:[0-9]+}/approve', [MinutesController::class, 'appro
 $app->post('/api/minutes/{id:[0-9]+}/register-rtd', [MinutesController::class, 'registerRtd']);
 $app->get('/api/minutes/{id:[0-9]+}/export', [MinutesController::class, 'export']);
 
-// Pendencias unificadas
+// Pendencias unificadas e ingestao efemera de ata PDF (sem persistir arquivo)
 $app->get('/api/action-items', [ActionItemsController::class, 'list']);
 $app->post('/api/action-items', [ActionItemsController::class, 'create']);
+$app->post('/api/action-items/bulk', [ActionItemsController::class, 'bulkCreate']);
 $app->patch('/api/action-items/{id:[0-9]+}', [ActionItemsController::class, 'update']);
+$app->post('/api/meal/ingest-ata-pdf', [AtaIngestController::class, 'parsePdf']);
 
 // Documentos privados (fora de public_html)
 $app->get('/api/documents/{id:[0-9]+}/download', [DocumentsController::class, 'download']);

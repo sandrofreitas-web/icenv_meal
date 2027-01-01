@@ -86,6 +86,93 @@ final class ActionItemsController
         return ResponseHelper::json($response, ['id' => $id], 201);
     }
 
+    public function bulkCreate(Request $request, Response $response): Response
+    {
+        $pdo = Database::get();
+        $session = $request->getAttribute('session') ?? Auth::currentSession($pdo);
+        if ($session === null) {
+            return ResponseHelper::error($response, 'Não autenticado.', 401);
+        }
+        if (!Auth::hasRole($session, ['ADMIN', 'SECRETARIA', 'PRESBITERIO'])) {
+            return ResponseHelper::error($response, 'Apenas Administrador, Secretaria ou Presbitério podem importar itens em lote.', 403);
+        }
+
+        $body = ResponseHelper::readJsonBody((string)$request->getBody());
+        $items = $body['items'] ?? null;
+        if (!is_array($items) || $items === []) {
+            return ResponseHelper::error($response, 'Informe ao menos um item para importar.', 422);
+        }
+        if (count($items) > 50) {
+            return ResponseHelper::error($response, 'Limite máximo de 50 itens por importação.', 422);
+        }
+
+        $uid = (int)$session['id'];
+        $sourceSha256 = isset($body['source_sha256']) ? substr(trim((string)$body['source_sha256']), 0, 64) : null;
+        $sourceName = isset($body['source_name']) ? substr(trim((string)$body['source_name']), 0, 120) : null;
+
+        $insert = $pdo->prepare(
+            "INSERT INTO meal_action_items (minute_id, event_id, title, owner_user_id, owner_label, due_date, status, created_by, updated_by)
+             VALUES (NULL, NULL, :title, :ouid, :olabel, :due, :status, :uid, :uid2)"
+        );
+
+        $createdIds = [];
+        $pdo->beginTransaction();
+        try {
+            foreach ($items as $raw) {
+                if (!is_array($raw)) {
+                    continue;
+                }
+                $title = substr(trim((string)($raw['title'] ?? '')), 0, 255);
+                if ($title === '') {
+                    continue;
+                }
+                $ownerUserId = isset($raw['owner_user_id']) && $raw['owner_user_id'] ? (int)$raw['owner_user_id'] : null;
+                $ownerLabel = $ownerUserId === null ? (trim((string)($raw['owner_label'] ?? '')) ?: null) : null;
+                $dueDate = !empty($raw['due_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$raw['due_date']))
+                    ? trim((string)$raw['due_date'])
+                    : null;
+                $status = strtoupper(trim((string)($raw['status'] ?? 'ABERTA')));
+                if (!in_array($status, ['ABERTA', 'EM_ANDAMENTO', 'CONCLUIDA', 'CANCELADA'], true)) {
+                    $status = 'ABERTA';
+                }
+
+                $insert->execute([
+                    ':title' => $title,
+                    ':ouid' => $ownerUserId,
+                    ':olabel' => $ownerLabel,
+                    ':due' => $dueDate,
+                    ':status' => $status,
+                    ':uid' => $uid,
+                    ':uid2' => $uid,
+                ]);
+                $createdIds[] = (int)$pdo->lastInsertId();
+            }
+
+            if ($createdIds === []) {
+                $pdo->rollBack();
+                return ResponseHelper::error($response, 'Nenhum item válido foi informado.', 422);
+            }
+
+            Audit::log($pdo, 'ACTION_ITEM_BULK', 0, 'IMPORTED', $uid, [
+                'count' => count($createdIds),
+                'source_sha256' => $sourceSha256,
+                'source_name' => $sourceName,
+            ]);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            return ResponseHelper::error($response, 'Falha ao gravar itens importados.', 500);
+        }
+
+        return ResponseHelper::json($response, [
+            'ok' => true,
+            'created_count' => count($createdIds),
+            'ids' => $createdIds,
+        ], 201);
+    }
+
     public function update(Request $request, Response $response, array $args): Response
     {
         $pdo = Database::get();

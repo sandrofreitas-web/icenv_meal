@@ -49,13 +49,19 @@ Assert-Check "POST /api/public/messages honeypot silently returns 201" ($msgHone
 Remove-Item -Force -ErrorAction SilentlyContinue $tmpJson1, $tmpJson2
 
 # 4. Protected endpoints reject anonymous access (401/403)
-foreach ($priv in @("/api/auth/me", "/api/users", "/api/events", "/api/minutes", "/api/site/messages", "/api/documents/1/download")) {
+foreach ($priv in @("/api/auth/me", "/api/dashboard", "/api/users", "/api/events", "/api/minutes", "/api/site/messages", "/api/documents/1/download")) {
     $code = curl.exe -s -o NUL -w "%{http_code}" "$BaseUrl$priv"
     Assert-Check "Anonymous GET $priv rejected with 401" ($code.Trim() -eq "401") "HTTP=$code"
 }
 
 $mutNoCsrf = curl.exe -s -o NUL -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' "$BaseUrl/api/events"
 Assert-Check "POST /api/events without CSRF rejected with 403" ($mutNoCsrf.Trim() -eq "403") "HTTP=$mutNoCsrf"
+
+$bulkNoCsrf = curl.exe -s -o NUL -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' "$BaseUrl/api/action-items/bulk"
+Assert-Check "POST /api/action-items/bulk without CSRF rejected with 403" ($bulkNoCsrf.Trim() -eq "403") "HTTP=$bulkNoCsrf"
+
+$ingestNoCsrf = curl.exe -s -o NUL -w "%{http_code}" -X POST "$BaseUrl/api/meal/ingest-ata-pdf"
+Assert-Check "POST /api/meal/ingest-ata-pdf without CSRF rejected with 403" ($ingestNoCsrf.Trim() -eq "403") "HTTP=$ingestNoCsrf"
 
 # 5. Pre-login CSRF endpoint sets cookie + returns token
 $csrfRes = curl.exe -s -w "`n%{http_code}" "$BaseUrl/api/auth/csrf"

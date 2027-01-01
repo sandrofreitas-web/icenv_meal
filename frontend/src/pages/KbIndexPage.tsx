@@ -25,16 +25,6 @@ interface KbArticleDetail extends KbArticleSummary {
   source_note: string;
 }
 
-interface KbContact {
-  id: number;
-  category: string;
-  provider: string;
-  scope: string;
-  reference_code: string | null;
-  channel: string | null;
-  notes: string | null;
-}
-
 const FOLDER_LABELS: Record<string, string> = {
   '01_MEAL': '01. MEAL e Governança',
   '02_Infraestrutura': '02. Infraestrutura',
@@ -108,7 +98,6 @@ export default function KbIndexPage({ user }: { user?: MealUser }) {
   const canManage = user?.role === 'ADMIN' || user?.role === 'SECRETARIA';
 
   const [articles, setArticles] = useState<KbArticleSummary[]>([]);
-  const [contacts, setContacts] = useState<KbContact[]>([]);
   const [selected, setSelected] = useState<KbArticleDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -139,13 +128,9 @@ export default function KbIndexPage({ user }: { user?: MealUser }) {
   function load() {
     setError('');
     setLoading(true);
-    Promise.all([
-      apiRequest<{ articles: KbArticleSummary[] }>('/api/kb/articles'),
-      apiRequest<{ contacts: KbContact[] }>('/api/kb/contacts'),
-    ])
-      .then(([a, c]) => {
+    apiRequest<{ articles: KbArticleSummary[] }>('/api/kb/articles')
+      .then((a) => {
         setArticles(a.articles);
-        setContacts(c.contacts);
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Erro ao carregar acervo.'))
       .finally(() => setLoading(false));
@@ -356,23 +341,6 @@ export default function KbIndexPage({ user }: { user?: MealUser }) {
 
       <FeedbackBanner kind="error" message={error} onRetry={load} />
       <FeedbackBanner kind="success" message={feedback} onDismiss={() => setFeedback('')} />
-
-      <div className="bg-primary text-white rounded-xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-secondary">
-        <div>
-          <h2 className="type-heading text-white!">Tesouraria e Prestação de Contas</h2>
-          <p className="type-meta text-accent-light mt-0.5 max-w-[65ch]">
-            A gestão financeira e os relatórios consolidados ficam exclusivamente no sistema dedicado da Tesouraria.
-          </p>
-        </div>
-        <a
-          href="https://tesouraria.icenvsp.com.br"
-          target="_blank"
-          rel="noreferrer"
-          className="min-h-[44px] inline-flex items-center justify-center px-4 rounded-lg bg-secondary hover:bg-secondary-container text-white type-meta font-semibold transition-colors shrink-0"
-        >
-          Acessar tesouraria.icenvsp.com.br
-        </a>
-      </div>
 
       <div className="grid gap-4 lg:grid-cols-12 items-start">
         {/* Navegador de pastas */}
@@ -721,54 +689,6 @@ export default function KbIndexPage({ user }: { user?: MealUser }) {
           )}
         </div>
       </div>
-
-      <section className="space-y-3">
-        <h2 className="type-heading">Contatos e utilidades operacionais (sem senhas)</h2>
-
-        <div className="md:hidden space-y-2.5">
-          {contacts.map((c) => (
-            <div key={c.id} className="sheet-surface p-4 space-y-1">
-              <div className="type-body font-semibold text-primary">{c.provider}</div>
-              <div className="type-meta text-neutral-dark">{c.scope}</div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 type-meta">
-                {c.reference_code && (
-                  <span className="tabular-nums text-primary font-medium">
-                    Ref.: {c.reference_code}
-                  </span>
-                )}
-                {c.channel && <span className="text-secondary font-medium">{c.channel}</span>}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden md:block sheet-surface overflow-x-auto">
-          <table className="w-full type-body text-left">
-            <thead className="bg-surface-container type-meta text-primary border-b border-outline-variant">
-              <tr>
-                <th className="p-3.5 font-semibold">Fornecedor</th>
-                <th className="p-3.5 font-semibold">Escopo</th>
-                <th className="p-3.5 font-semibold">Referência</th>
-                <th className="p-3.5 font-semibold">Canal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-container-high">
-              {contacts.map((c) => (
-                <tr key={c.id} className="hover:bg-surface-container-low/60 transition-colors">
-                  <td className="p-3.5 font-semibold text-primary">{c.provider}</td>
-                  <td className="p-3.5 text-neutral-dark">{c.scope}</td>
-                  <td className="p-3.5 tabular-nums type-meta text-primary">
-                    {c.reference_code || '-'}
-                  </td>
-                  <td className="p-3.5 type-meta text-secondary font-medium">
-                    {c.channel || '-'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
 
       <ConfirmDialog
         open={deleteTarget !== null}

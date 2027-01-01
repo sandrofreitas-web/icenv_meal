@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import CarouselPanel from '../components/site/CarouselPanel';
 import MessagesPanel from '../components/site/MessagesPanel';
@@ -15,9 +15,21 @@ import type {
 } from '../types';
 
 type SubTab = 'sermons' | 'schedules' | 'carousel' | 'messages';
+const VALID_TABS: SubTab[] = ['sermons', 'schedules', 'carousel', 'messages'];
 
 export default function SitePublicAdminPage() {
-  const [tab, setTab] = useState<SubTab>('sermons');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialParam = searchParams.get('tab') as SubTab | null;
+  const initialTab: SubTab =
+    initialParam && VALID_TABS.includes(initialParam) ? initialParam : 'sermons';
+  const [tab, setTab] = useState<SubTab>(initialTab);
+
+  useEffect(() => {
+    const param = searchParams.get('tab') as SubTab | null;
+    if (param && VALID_TABS.includes(param) && param !== tab) {
+      setTab(param);
+    }
+  }, [searchParams, tab]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -104,6 +116,7 @@ export default function SitePublicAdminPage() {
             type="button"
             onClick={() => {
               setTab(item.id);
+              setSearchParams({ tab: item.id }, { replace: true });
               setFeedback('');
             }}
             className={`min-h-[42px] px-4 rounded-lg type-meta font-medium transition-colors cursor-pointer tabular-nums ${
